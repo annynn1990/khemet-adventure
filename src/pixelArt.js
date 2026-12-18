@@ -156,7 +156,7 @@ export const PIXEL_ART={
   ".....KK......","....KwwK.....","...KwwwwK....","..KwwwwwwK...",
   ".KwwwwwwwwK..","KwwwwwwwwwwK.","KWWwwwwwwWWK.","KKWWwwwwWWKK.",
   ".KKWWwwWWKK..","..KKWWWWKK...","....KKKK......","............"
- ])
+ ]),
 
   staff:px12([".....KK.....",".....KT.....","....KTTK....","....KTTK....","...KTTK.....","...KTTK.....","..KTTK......","..KTTK......",".KTTK.......",".KTTK.......","..KK........","............"]),
   spear:px12(["..........WW",".........WWW","........WWw.",".......WWw..","......WWw...",".....WWw....","....WWw.....","...WWw......","..WWw.......",".KWW........","..KK........","............"]),
