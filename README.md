@@ -15,7 +15,7 @@ GitHub Pages 是玩家使用的網站網址；Supabase 負責帳號識別、雲�
 ## Supabase 一次性設定
 
 1. 在 Supabase 建立專案。
-2. Authentication → Sign In / Providers → Email，關閉「Confirm email」。本遊戲以玩家 ID 產生虛擬 Email，不會寄送驗證信。
+2. Authentication → Sign In / Providers → Email，關閉「Confirm email」。本遊戲以玩家 ID 產生 `玩家ID@example.com` 作為 Supabase Auth 內部識別，不要求玩家提供真實信箱；`example.com` 是 IANA 保留的文件示例網域，不可用來收信。請務必關閉確認信，否則玩家無法完成註冊。
 3. SQL Editor 執行 `supabase/schema.sql`，建立單一共同世界資料表與 RLS 政策。
 4. Project Settings → API，取得 Project URL 與 publishable key。
 5. 到 GitHub Repository → Settings → Secrets and variables → Actions → New repository secret，新增：
