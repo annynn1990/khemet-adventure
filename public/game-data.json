@@ -2,12 +2,12 @@
   "source": "使用者提供的《凱麥特大陸.xlsx》",
   "map": {
     "sheet": "「主地圖」",
-    "columns": 43,
-    "rows": 90,
-    "interactive_map_display_crop": "A1:AQ87 (裁除工作表標頭與圖例)",
-    "playable_columns": 43,
+    "columns": 46,
+    "rows": 100,
+    "interactive_map_display_crop": "A1:AT87（完整主地圖；含右側三欄）",
+    "playable_columns": 46,
     "playable_rows": 87,
-    "note": "原工作表 43×90；第 88–90 列為地塊種類色塊圖例，網頁可移動範圍使用第 1–87 列。"
+    "note": "原始「主地圖」可遊玩區域為 A1:AT87，共 46×87 格。城市、聖城、港口、NPC 與特殊建築註記由 Excel 儲存格註解匯入 public/map-locations.json；第 89 列起為地塊種類與聚落說明。"
   },
   "actions": [
     {

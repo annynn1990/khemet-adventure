@@ -89,5 +89,20 @@
   "named_features": [
     "大綠海",
     "烏木之路"
-  ]
+  ],
+  "named_feature_coordinates": [
+    {
+      "name": "大綠海",
+      "cell": "AF48",
+      "col": 32,
+      "row": 48
+    },
+    {
+      "name": "烏木之路",
+      "cell": "AM60",
+      "col": 39,
+      "row": 60
+    }
+  ],
+  "location_source": "public/map-locations.json（源自原始 Excel 主地圖註解）"
 }

@@ -131,9 +131,11 @@ function App() {
   const [events, setEvents] = useState([]);
   const [catalog, setCatalog] = useState({ equipment: [], items: [], merchant_refresh: [] });
   const [mapPixels, setMapPixels] = useState(null);
+  const [mapLocations, setMapLocations] = useState({ settlements: [], ports: [], features: [] });
   const [tileSize, setTileSize] = useState(12);
   const mapCanvasRef = useRef(null);
   const [selectedTile, setSelectedTile] = useState(null);
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
   const [diceResult, setDiceResult] = useState(null);
@@ -155,6 +157,10 @@ function App() {
       .then((r) => r.json())
       .then(setMapPixels)
       .catch((e) => setError(e.message || "無法載入像素地圖。"));
+    fetch(`${import.meta.env.BASE_URL}map-locations.json`)
+      .then((r) => r.json())
+      .then(setMapLocations)
+      .catch((e) => setError(e.message || "無法載入城市與港口資料。"));
   }, []);
 
   // Paint the static terrain once to a single canvas instead of creating 3,741 button elements.
@@ -361,6 +367,7 @@ function App() {
     const symbol = mapPixels?.grid?.[row - 1]?.[col - 1] ?? ".";
     const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
     setSelectedTile({ col, row, symbol, terrain: tileInfo.label, terrainId: tileInfo.id });
+    setSelectedLocation(null);
     try { await api.updatePlayer({ map_col: col, map_row: row }); } catch (e) { return setError(e.message); }
     await addEvent(`${player.display_name} 移動至${tileInfo.label}地塊（${col}・${row}）。`, "move", { col, row, symbol, terrain: tileInfo.label });
     setPlayer((old) => old ? { ...old, map_col: col, map_row: row } : old);
@@ -597,7 +604,7 @@ function App() {
           {tab === "map" && (
             <>
               <section className="panel map-panel">
-                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">43 × 87 像素方塊</span></div>
+                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">{mapPixels?.width || 46} × {mapPixels?.height || 87} 像素方塊</span></div>
                 <div className="map-controls">
                   <span>地圖由原始 Excel 色彩矩陣即時生成</span>
                   <div className="map-zoom">
@@ -618,6 +625,39 @@ function App() {
                         title="點擊地塊移動，選取後查看地形"
                         aria-label="凱麥特大陸地圖，可點擊地塊移動角色"
                       />
+                      <div className="map-place-layer">
+                        {(mapLocations.settlements || []).map((location) => (
+                          <button
+                            type="button"
+                            key={location.cell}
+                            className={"map-place-marker " + (location.type === "capital" ? "capital" : location.type === "holy_city" ? "holy-city" : "city") + (selectedLocation?.cell === location.cell ? " selected" : "")}
+                            style={{ left: (location.col - 0.5) * tileSize, top: (location.row - 0.5) * tileSize }}
+                            title={location.name + "（" + location.region + "）· " + location.cell}
+                            aria-label={"查看" + location.name + "資料"}
+                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(location); }}
+                          >
+                            {location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}
+                          </button>
+                        ))}
+                        {(mapLocations.ports || []).map((port) => (
+                          <button
+                            type="button"
+                            key={port.cell}
+                            className={"map-port-marker" + (selectedLocation?.cell === port.cell ? " selected" : "")}
+                            style={{ left: (port.col - 0.5) * tileSize, top: (port.row - 0.5) * tileSize }}
+                            title={"港口 · " + port.cell}
+                            aria-label={"查看" + port.cell + "港口資料"}
+                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(port); }}
+                          >⚓</button>
+                        ))}
+                        {(mapLocations.features || []).map((feature) => (
+                          <span
+                            key={feature.cell}
+                            className={"map-feature-marker " + feature.type}
+                            style={{ left: (feature.col - 0.5) * tileSize, top: (feature.row - 0.5) * tileSize }}
+                          >{feature.name}</span>
+                        ))}
+                      </div>
                       {players.map((p) => (
                         <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${(p.map_col - 0.5) * tileSize}px`, top: `${(p.map_row - 0.5) * tileSize}px` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
                           <span>{p.display_name.slice(0, 1)}</span>
@@ -626,12 +666,28 @@ function App() {
                     </div>
                   ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
                 </div>
-                <div className="map-help">點擊地塊即可移動 · 目前座標 {player.map_col}・{player.map_row}</div>
+                <div className="map-help">點擊地塊移動；點選城市、聖城或港口標記可查看原始 Excel 資料 · 目前座標 {player.map_col}・{player.map_row}</div>
                 {selectedTile && (
                   <div className="map-terrain-inspector">
                     <span className={`terrain-inspector-swatch terrain-${selectedTile.terrainId}`} />
                     <div><strong>{selectedTile.terrain}</strong><small>地塊代碼 {selectedTile.symbol}　·　座標 {selectedTile.col}・{selectedTile.row}</small></div>
                     <span className="terrain-inspector-tag">已選地塊</span>
+                  </div>
+                )}
+                {selectedLocation && (
+                  <div className="map-location-inspector">
+                    <span className={"map-location-type " + (selectedLocation.type || "place")}>
+                      {selectedLocation.type === "port" ? "⚓" : selectedLocation.type === "capital" ? "王" : selectedLocation.type === "holy_city" ? "聖" : selectedLocation.type === "sea_name" ? "海" : selectedLocation.type === "route_name" ? "路" : "城"}
+                    </span>
+                    <div className="map-location-copy">
+                      <div className="map-location-title">
+                        <strong>{selectedLocation.name}</strong>
+                        <small>{selectedLocation.cell} · 座標 {selectedLocation.col}・{selectedLocation.row}{selectedLocation.region ? " · " + selectedLocation.region : ""}</small>
+                      </div>
+                      {selectedLocation.details && <p>{selectedLocation.details}</p>}
+                      {selectedLocation.specialBuildings && <p>特殊建築：{selectedLocation.specialBuildings}</p>}
+                    </div>
+                    <button type="button" className="map-location-close" onClick={() => setSelectedLocation(null)} aria-label="關閉地點資料">×</button>
                   </div>
                 )}
                 <div className="terrain-legend-panel">
@@ -653,6 +709,29 @@ function App() {
                     <span>3 級土地・族／部</span><span>4 級土地・牧人聚落</span>
                   </div>
                   <div className="named-map-features">地圖地名：大綠海、烏木之路</div>
+                  <details className="map-place-index" open>
+                    <summary>原始地圖地點索引（{(mapLocations.settlements || []).length} 座城市／聖城 · {(mapLocations.ports || []).length} 處港口）</summary>
+                    <div className="map-place-index-section">
+                      <strong>城市與聖城</strong>
+                      <div className="map-place-index-grid">
+                        {(mapLocations.settlements || []).map((location) => (
+                          <button type="button" key={location.cell} className={selectedLocation?.cell === location.cell ? "active" : ""} onClick={() => setSelectedLocation(location)}>
+                            <b>{location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}</b>
+                            <span>{location.name}</span>
+                            <small>{location.region}</small>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="map-place-index-section">
+                      <strong>港口位置</strong>
+                      <div className="map-port-index-grid">
+                        {(mapLocations.ports || []).map((port) => (
+                          <button type="button" key={port.cell} className={selectedLocation?.cell === port.cell ? "active" : ""} onClick={() => setSelectedLocation(port)}>⚓ {port.cell}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </details>
                 </div>
               </section>
               <section className="panel action-panel">

@@ -1,0 +1,375 @@
+{
+  "source": "凱麥特大陸.xlsx｜「主地圖」註解與標註文字",
+  "coordinateSystem": "Excel A1:AT87；欄列座標均為 1-based",
+  "settlements": [
+    {
+      "cell": "AE58",
+      "col": 31,
+      "row": 58,
+      "name": "祭山城",
+      "region": "黑土",
+      "details": "祭山城（黑土）\n州督-道\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AF54",
+      "col": 32,
+      "row": 54,
+      "name": "鱷魚城",
+      "region": "黑土",
+      "details": "鱷魚城（黑土）\n州督-索貝克帕涅布\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AG50",
+      "col": 33,
+      "row": 50,
+      "name": "獵魚鳥城",
+      "region": "黑土",
+      "details": "獵魚鳥城（黑土）\n州督-蒂\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "W26",
+      "col": 23,
+      "row": 26,
+      "name": "綠水城",
+      "region": "巨石",
+      "details": "綠水城（巨石）\n城主-穆什克舒",
+      "specialBuildings": "",
+      "npc": "",
+      "type": "city"
+    },
+    {
+      "cell": "AQ75",
+      "col": 43,
+      "row": 75,
+      "name": "聖樹城",
+      "region": "聖城",
+      "details": "聖樹城（聖城）\n聖樹聖女-奧莉薇婭\n特殊建築：世界樹\nnpc：聖樹護衛、聖樹祭司",
+      "specialBuildings": "世界樹",
+      "npc": "聖樹護衛、聖樹祭司",
+      "type": "holy_city"
+    },
+    {
+      "cell": "AG55",
+      "col": 33,
+      "row": 55,
+      "name": "聖鷹城",
+      "region": "黑土",
+      "details": "聖鷹城（黑土）（聖城）\n大祭司-海特佩特\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "holy_city"
+    },
+    {
+      "cell": "AE51",
+      "col": 31,
+      "row": 51,
+      "name": "紙莎草城",
+      "region": "黑土",
+      "details": "紙莎草城（黑土）\n州督-奈斐耳瑪阿特\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AH51",
+      "col": 34,
+      "row": 51,
+      "name": "石柱城",
+      "region": "黑土",
+      "details": "石柱城（黑土）\n州督-托特霍特普\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AM55",
+      "col": 39,
+      "row": 55,
+      "name": "綠松石城",
+      "region": "黑土",
+      "details": "綠松石城（黑土）\n州督-溫尼\n特殊建築：礦場\nnpc：礦場主管",
+      "specialBuildings": "礦場",
+      "npc": "礦場主管",
+      "type": "city"
+    },
+    {
+      "cell": "AH64",
+      "col": 34,
+      "row": 64,
+      "name": "黃金城",
+      "region": "金地",
+      "details": "黃金城（金地）\n監軍-卡格穆尼\n特殊建築：礦場、港口\nnpc：礦場主管、港口主管",
+      "specialBuildings": "礦場、港口",
+      "npc": "礦場主管、港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AF60",
+      "col": 32,
+      "row": 60,
+      "name": "河馬城",
+      "region": "黑土",
+      "details": "河馬城（黑土）\n州督-內貝特\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AF56",
+      "col": 32,
+      "row": 56,
+      "name": "藍蓮花城",
+      "region": "黑土",
+      "details": "藍蓮花城（黑土）\n州督-安卡哈夫\n特殊建築：港口\nnpc：港口主管",
+      "specialBuildings": "港口",
+      "npc": "港口主管",
+      "type": "city"
+    },
+    {
+      "cell": "AG53",
+      "col": 33,
+      "row": 53,
+      "name": "白城",
+      "region": "黑土",
+      "details": "白城（黑土）（君主行在）\n黑土之主、太陽神之子、聖鷹的化身、莎草地與蓮花地之王-\n涅杰里赫特\n蒙祂所愛者、兩地的女主人-\n梅里涅杰里赫特\n國相-伊姆霍特普\n特殊建築：「登天之所」大金字塔、港口\nnpc：陵墓守衛、港口主管",
+      "specialBuildings": "「登天之所」大金字塔、港口",
+      "npc": "陵墓守衛、港口主管",
+      "type": "capital"
+    }
+  ],
+  "ports": [
+    {
+      "cell": "AR74",
+      "col": 44,
+      "row": 74,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AJ29",
+      "col": 36,
+      "row": 29,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AT33",
+      "col": 46,
+      "row": 33,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "P34",
+      "col": 16,
+      "row": 34,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AJ54",
+      "col": 36,
+      "row": 54,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "T30",
+      "col": 20,
+      "row": 30,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AP46",
+      "col": 42,
+      "row": 46,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "I43",
+      "col": 9,
+      "row": 43,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AB26",
+      "col": 28,
+      "row": 26,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AK34",
+      "col": 37,
+      "row": 34,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AN67",
+      "col": 40,
+      "row": 67,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "L35",
+      "col": 12,
+      "row": 35,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AQ26",
+      "col": 43,
+      "row": 26,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "W27",
+      "col": 23,
+      "row": 27,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "J40",
+      "col": 10,
+      "row": 40,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AH27",
+      "col": 34,
+      "row": 27,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AK60",
+      "col": 37,
+      "row": 60,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "K53",
+      "col": 11,
+      "row": 53,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "T28",
+      "col": 20,
+      "row": 28,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AP73",
+      "col": 42,
+      "row": 73,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AF28",
+      "col": 32,
+      "row": 28,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AN36",
+      "col": 40,
+      "row": 36,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "Y53",
+      "col": 25,
+      "row": 53,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "K37",
+      "col": 11,
+      "row": 37,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "AP32",
+      "col": 42,
+      "row": 32,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    },
+    {
+      "cell": "F54",
+      "col": 6,
+      "row": 54,
+      "name": "港口",
+      "details": "特殊建築：港口\nnpc：港口主管",
+      "type": "port"
+    }
+  ],
+  "features": [
+    {
+      "cell": "AF48",
+      "col": 32,
+      "row": 48,
+      "name": "大綠海",
+      "type": "sea_name"
+    },
+    {
+      "cell": "AM60",
+      "col": 39,
+      "row": 60,
+      "name": "烏木之路",
+      "type": "route_name"
+    }
+  ]
+}
