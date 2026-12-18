@@ -56,6 +56,11 @@ function App() {
   const [joining, setJoining] = useState(false);
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [displayNameInput, setDisplayNameInput] = useState("");
+  const [authMode, setAuthMode] = useState("login");
+  const [accountId, setAccountId] = useState("");
+  const [nicknameInput, setNicknameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [room, setRoom] = useState(null);
   const [player, setPlayer] = useState(null);
   const [players, setPlayers] = useState([]);
@@ -98,10 +103,9 @@ function App() {
         const { data, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         let current = data.session?.user ?? null;
-        if (!current) {
-          const signed = await supabase.auth.signInAnonymously();
-          if (signed.error) throw signed.error;
-          current = signed.data.user;
+        if (current?.is_anonymous) {
+          await supabase.auth.signOut();
+          current = null;
         }
         if (alive) {
           setUser(current);
@@ -110,13 +114,13 @@ function App() {
         }
       } catch (e) {
         if (alive) {
-          setError(e.message || "無法建立訪客連線。請確認 Supabase 已啟用匿名登入。");
+          setError(e.message || "無法讀取登入狀態。");
           setAuthReady(true);
         }
       }
     })();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      const next = session?.user ?? null;
+      const next = session?.user?.is_anonymous ? null : (session?.user ?? null);
       setUser(next);
       userRef.current = next;
     });
@@ -125,6 +129,38 @@ function App() {
       listener.subscription.unsubscribe();
     };
   }, [configured]);
+
+  const submitAuth = async () => {
+    if (!supabase || authBusy) return;
+    const id = accountId.trim().toLowerCase();
+    const password = passwordInput;
+    const nickname = nicknameInput.trim();
+    if (!/^[a-z0-9_]{3,20}$/.test(id)) return setError("ID 請使用 3–20 個英文字母、數字或底線。");
+    if (password.length < 8) return setError("密碼至少需要 8 個字元。");
+    if (authMode === "register" && (!nickname || nickname.length > 24)) return setError("請輸入 1–24 個字元的暱稱。");
+    setAuthBusy(true);
+    setError("");
+    setNotice("");
+    const email = `${id}@players.khemet.invalid`;
+    try {
+      if (authMode === "register") {
+        const { data: registration, error: registrationError } = await supabase.functions.invoke("register-player", {
+          body: { id, nickname, password },
+        });
+        if (registrationError) throw registrationError;
+        if (registration?.error) throw new Error(registration.error);
+      }
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) throw signInError;
+      setUser(data.user);
+      userRef.current = data.user;
+      setNotice(authMode === "register" ? "註冊成功，正在進入共同世界。" : "登入成功，正在進入共同世界。");
+    } catch (e) {
+      setError(e.message || (authMode === "register" ? "註冊失敗。" : "登入失敗，請檢查 ID 與密碼。"));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   const refreshRoom = useCallback(async (roomId, selfPlayerId) => {
     if (!supabase || !roomId) return;
@@ -252,7 +288,7 @@ function App() {
           .eq("room_id", roomData.id);
         if (countResult.error) throw countResult.error;
         const index = countResult.count || 0;
-        const displayName = `旅人-${user.id.slice(0, 5).toUpperCase()}`;
+        const displayName = user.user_metadata?.nickname || user.user_metadata?.player_id || `旅人-${user.id.slice(0, 5).toUpperCase()}`;
         const createdPlayer = await supabase.from("game_players").insert({
           room_id: roomData.id,
           owner_id: user.id,
@@ -455,11 +491,26 @@ function App() {
             <div className="setup-code">VITE_SUPABASE_URL<br />VITE_SUPABASE_ANON_KEY</div>
             <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">開啟 Supabase Dashboard ↗</a>
           </section>
+        ) : !user ? (
+          <section className="entry-card auth-card">
+            <h2>{authMode === "register" ? "建立旅人帳號" : "登入凱麥特大陸"}</h2>
+            <p>{authMode === "register" ? "註冊後即可保存角色、位置與冒險紀錄，換裝置也能繼續遊玩。" : "使用註冊時設定的 ID 與密碼登入，回到你的共同世界角色。"}</p>
+            <label>玩家 ID<input value={accountId} onChange={(e) => setAccountId(e.target.value)} placeholder="例如：khemet_player" autoComplete="username" maxLength={20} /></label>
+            {authMode === "register" && <label>遊戲暱稱<input value={nicknameInput} onChange={(e) => setNicknameInput(e.target.value)} placeholder="其他旅人看到的名稱" maxLength={24} autoComplete="nickname" /></label>}
+            <label>密碼<input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} placeholder="至少 8 個字元" autoComplete={authMode === "register" ? "new-password" : "current-password"} onKeyDown={(e) => { if (e.key === "Enter") submitAuth(); }} /></label>
+            <p className="entry-foot">ID：3–20 個英文字母、數字或底線；暱稱：最多 24 個字。</p>
+            {error && <p className="error-msg">{error}</p>}
+            <div className="entry-actions">
+              <button className="btn primary" disabled={authBusy} onClick={submitAuth}>{authBusy ? "處理中…" : authMode === "register" ? "註冊並進入" : "登入並進入"}</button>
+              <button className="btn outline" disabled={authBusy} onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setError(""); }}>{authMode === "register" ? "已有帳號？登入" : "建立新帳號"}</button>
+            </div>
+            <p className="entry-foot">帳號資料與角色進度儲存在雲端，不使用瀏覽器本機儲存。</p>
+          </section>
         ) : (
           <section className="entry-card">
             <h2>正在連線共同世界</h2>
-            <p>所有旅人共用同一張大陸地圖、世界時間及冒險紀錄，不需要建立房間或等待主持人開局。</p>
-            {error ? <p className="error-msg">{error}</p> : <p className="entry-foot">正在自動建立旅人身份並載入雲端角色資料…</p>}
+            <p>已登入，正在載入你的角色與共同世界資料……</p>
+            {error ? <p className="error-msg">{error}</p> : <p className="entry-foot">正在同步旅人資料。</p>}
             <button className="btn outline" disabled={busy} onClick={() => window.location.reload()}>重新連線</button>
           </section>
         )}
