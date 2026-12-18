@@ -75,6 +75,26 @@ async function addEvent(env, roomId, playerId, eventType, message, payload = {})
   ).bind(roomId, playerId, eventType, String(message).slice(0, 1000), JSON.stringify(payload ?? {})).run();
 }
 
+const SPAWN_CITIES = [{"cell":"AE58","col":31,"row":58,"name":"祭山城"},{"cell":"AF54","col":32,"row":54,"name":"鱷魚城"},{"cell":"AG50","col":33,"row":50,"name":"獵魚鳥城"},{"cell":"W26","col":23,"row":26,"name":"綠水城"},{"cell":"AQ75","col":43,"row":75,"name":"聖樹城"},{"cell":"AG55","col":33,"row":55,"name":"聖鷹城"},{"cell":"AE51","col":31,"row":51,"name":"紙莎草城"},{"cell":"AH51","col":34,"row":51,"name":"石柱城"},{"cell":"AM55","col":39,"row":55,"name":"綠松石城"},{"cell":"AH64","col":34,"row":64,"name":"黃金城"},{"cell":"AF60","col":32,"row":60,"name":"河馬城"},{"cell":"AF56","col":32,"row":56,"name":"藍蓮花城"},{"cell":"AG53","col":33,"row":53,"name":"白城"}];
+function randomSpawnCity() { return SPAWN_CITIES[Math.floor(Math.random() * SPAWN_CITIES.length)]; }
+function taipeiDate() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+async function ensureCitySpawn(env, player) {
+  const currentCharacter = toJson(player.character, {});
+  if (currentCharacter.spawnInitialized === true || currentCharacter.spawnInitialized === 1) return player;
+  const city = randomSpawnCity();
+  const nextCharacter = { ...currentCharacter, spawnInitialized: true, spawnCityName: city.name, spawnCityCell: city.cell, spawnDate: taipeiDate() };
+  const result = await env.DB.prepare(
+    "UPDATE game_players SET map_col = ?, map_row = ?, character = ?, updated_at = ? WHERE id = ? AND COALESCE(json_extract(character, '$.spawnInitialized'), 0) <> 1"
+  ).bind(city.col, city.row, JSON.stringify(nextCharacter), nowIso(), player.id).run();
+  const updated = await env.DB.prepare("SELECT * FROM game_players WHERE id = ?").bind(player.id).first();
+  if (result.meta?.changes) {
+    await addEvent(env, player.room_id, player.id, "spawn", player.display_name + " 在 " + city.name + " 開始了旅程。", { city: city.name, cell: city.cell, col: city.col, row: city.row });
+  }
+  return updated || player;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -152,16 +172,16 @@ export default {
           const room = await env.DB.prepare("SELECT * FROM game_rooms WHERE code = 'KMT-WORLD'").first();
           let player = await env.DB.prepare("SELECT * FROM game_players WHERE room_id = ? AND owner_id = ?").bind(room.id, user.sub).first();
           if (!player) {
-            const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_players WHERE room_id = ?").bind(room.id).first();
-            const index = Number(count?.n || 0);
             const displayName = account.nickname || account.player_id;
+            const spawn = randomSpawnCity();
             const playerId = crypto.randomUUID();
             const result = await env.DB.prepare(
               "INSERT OR IGNORE INTO game_players (id, room_id, owner_id, display_name, role, character, map_col, map_row, last_seen_at) VALUES (?, ?, ?, ?, 'player', ?, ?, ?, ?)"
-            ).bind(playerId, room.id, user.sub, displayName, JSON.stringify({ characterName: displayName, gender: "", age: "", race: "", culture: "", level: 1, experience: 0, remainingPoints: 0, hpMax: 2, currentHP: 2, actionRestore: 1, defense: 0, bigActionMove: 1, strength: 1, strengthBonus: 0, dexterity: 1, dexterityBonus: 0, intelligence: 1, intelligenceBonus: 0, charisma: 1, charismaBonus: 0, equipment: { mainWeapon: "", offWeapon: "", shield: "", head: "", body: "", mount: "" }, inventory: [], silver: 0, npcRelations: "", companionNpcs: "", diceSheetValues: { D2: 1, D4: 3, D6: 2, D8: 2, D12: 1, D20: 13 } }), (index % 43) + 1, (Math.floor(index / 43) % 87) + 1, nowIso()).run();
+            ).bind(playerId, room.id, user.sub, displayName, JSON.stringify({ characterName: displayName, gender: "", age: "", race: "", culture: "", level: 1, experience: 0, remainingPoints: 0, hpMax: 2, currentHP: 2, actionRestore: 1, defense: 0, bigActionMove: 1, strength: 1, strengthBonus: 0, dexterity: 1, dexterityBonus: 0, intelligence: 1, intelligenceBonus: 0, charisma: 1, charismaBonus: 0, equipment: { mainWeapon: "", offWeapon: "", shield: "", head: "", body: "", mount: "" }, inventory: [], silver: 0, npcRelations: "", companionNpcs: "", diceSheetValues: { D2: 1, D4: 3, D6: 2, D8: 2, D12: 1, D20: 13 }, spawnInitialized: true, spawnCityName: spawn.name, spawnCityCell: spawn.cell, spawnDate: taipeiDate() }), spawn.col, spawn.row, nowIso()).run();
             player = await env.DB.prepare("SELECT * FROM game_players WHERE room_id = ? AND owner_id = ?").bind(room.id, user.sub).first();
             if (result.meta?.changes) await addEvent(env, room.id, player.id, "join", displayName + " 進入了凱麥特大陸共同世界。", {});
           } else {
+            player = await ensureCitySpawn(env, player);
             await env.DB.prepare("UPDATE game_players SET last_seen_at = ?, updated_at = ? WHERE id = ?").bind(nowIso(), nowIso(), player.id).run();
             player.last_seen_at = nowIso();
           }
@@ -169,8 +189,9 @@ export default {
         }
 
         if (request.method === "GET" && path === "/game/state") {
-          const own = await ownPlayer(env, user);
+          let own = await ownPlayer(env, user);
           if (!own) return json({ error: "尚未建立角色，請重新登入。" }, 404);
+          own = await ensureCitySpawn(env, own);
           const room = await env.DB.prepare("SELECT * FROM game_rooms WHERE id = ?").bind(own.room_id).first();
           await env.DB.prepare("UPDATE game_players SET last_seen_at = ?, updated_at = ? WHERE id = ?").bind(nowIso(), nowIso(), own.id).run();
           const [playerRows, eventRows] = await Promise.all([
@@ -205,17 +226,8 @@ export default {
             fields.push("display_name = ?");
             values.push(name);
           }
-          if (Object.prototype.hasOwnProperty.call(body, "map_col")) {
-            const col = Number(body.map_col);
-            if (!Number.isInteger(col) || col < 1 || col > 43) return json({ error: "地圖欄位超出範圍。" }, 400);
-            fields.push("map_col = ?");
-            values.push(col);
-          }
-          if (Object.prototype.hasOwnProperty.call(body, "map_row")) {
-            const row = Number(body.map_row);
-            if (!Number.isInteger(row) || row < 1 || row > 87) return json({ error: "地圖列數超出範圍。" }, 400);
-            fields.push("map_row = ?");
-            values.push(row);
+          if (Object.prototype.hasOwnProperty.call(body, "map_col") || Object.prototype.hasOwnProperty.call(body, "map_row")) {
+            return json({ error: "玩家位置只能透過每日一次的大行動移動。" }, 403);
           }
           if (!fields.length) return json({ error: "沒有可更新的欄位。" }, 400);
           fields.push("updated_at = ?");
@@ -224,6 +236,29 @@ export default {
           await env.DB.prepare("UPDATE game_players SET " + fields.join(", ") + " WHERE id = ? AND owner_id = ?").bind(...values).run();
           const updated = await env.DB.prepare("SELECT * FROM game_players WHERE id = ?").bind(own.id).first();
           return json({ player: serializePlayer(updated) });
+        }
+
+
+        if (request.method === "POST" && path === "/game/move") {
+          let own = await ownPlayer(env, user);
+          if (!own) return json({ error: "尚未建立角色。" }, 404);
+          own = await ensureCitySpawn(env, own);
+          const body = await request.json();
+          const col = Number(body.map_col);
+          const row = Number(body.map_row);
+          if (!Number.isInteger(col) || col < 1 || col > 43 || !Number.isInteger(row) || row < 1 || row > 87) {
+            return json({ error: "目的地超出大陸地圖範圍。" }, 400);
+          }
+          const actionDate = taipeiDate();
+          const character = toJson(own.character, {});
+          if (character.lastBigActionDate === actionDate) return json({ error: "今天的大行動已經使用，請等台灣時間午夜重置。" }, 409);
+          const nextCharacter = { ...character, lastBigActionDate: actionDate };
+          const updatedMove = await env.DB.prepare(
+            "UPDATE game_players SET map_col = ?, map_row = ?, character = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND COALESCE(json_extract(character, '$.lastBigActionDate'), '') <> ?"
+          ).bind(col, row, JSON.stringify(nextCharacter), nowIso(), own.id, user.sub, actionDate).run();
+          if (!updatedMove.meta?.changes) return json({ error: "今天的大行動已經使用，請等台灣時間午夜重置。" }, 409);
+          const updated = await env.DB.prepare("SELECT * FROM game_players WHERE id = ?").bind(own.id).first();
+          return json({ success: true, action_date: actionDate, player: serializePlayer(updated) });
         }
 
         if (request.method === "POST" && path === "/game/events") {

@@ -3,6 +3,14 @@ import { createRoot } from "react-dom/client";
 import { api, isConfigured } from "./api.js";
 import "./style.css";
 
+
+const PIXEL_ART = {"human":["..ssss..",".sSSSSs.","..sFFs..","..sFFs..",".BBBBBB.","..BWWB..","..B..B.."],"forest":["...gg...","..gGGg..",".gGGGGg.","..gFFg..","..gFFg..",".GGGGGG.","..G..G.."],"orc":["..oooo..",".oOOOOo.","..oFFo..","..oFFo..",".GGGGGG.","..GWWG..","..G..G.."],"helmet":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM","..M..M..","..M..M.."],"sword":["....M...","...MS...","..MS....",".MS.....","MS......","SS......",".S......","........"],"shield":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM..","...MM..."],"armor":[".MMMMMM.",".MSSSSM.",".MSSSSM.","..MSSM..","..MSSM..",".M....M.","MM....MM"],"bow":["M.......",".M......","..M.....","...M....","....M...",".....M..","......M.",".......M"],"potion":["...MM...","...MM...","..MSSM..",".MSSSSM.",".MSSSSM.",".MSSSSM.","..MMMM.."],"food":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM.."],"herb":["...G....","..GGG...","...G.G..","..GGG...","...G....","...G....","..BBB..."],"bag":[".MMMMMM.",".MSSSSM.",".MSSSSM.",".MSSSSM.",".MMMMMM.","..M..M.."],"coin":["..YYYY..",".YyyyyY.","YyyyyyyY","YyyyyyyY",".YyyyyY.","..YYYY.."],"scroll":[".MMMMMM.","MSSSSSSM","MSSSSSSM","MSSSSSSM","MMMMMMMM","..M..M.."],"book":["MMMMMMMM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MMMMMMMM"]};
+const PIXEL_COLORS = {"s":"#392b20","S":"#e5bd83","F":"#30251e","B":"#5a86a1","W":"#f6e7bf","g":"#527448","G":"#86a45d","o":"#5a6d42","O":"#a2b27b","M":"#8d6637","y":"#d9ad48","Y":"#f1cf70"};
+function PixelArt({kind="coin",label=""}) { const pattern=PIXEL_ART[kind]||PIXEL_ART.coin; return <span className="pixel-art" role="img" aria-label={label||kind} style={{"--pixel-cols":pattern[0].length}}>{pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:<i key={row+"-"+col} style={{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}}/>))}</span>; }
+const RACE_PIXEL={人類:"human",森人:"forest",奧克:"orc"};
+const GEAR_PIXEL={mainWeapon:"sword",offWeapon:"sword",shield:"shield",head:"helmet",body:"armor",mount:"human"};
+function itemPixel(category){const t=String(category||"");if(/頭盔/.test(t))return "helmet";if(/鎧甲|護甲/.test(t))return "armor";if(/盾/.test(t))return "shield";if(/近戰/.test(t))return "sword";if(/遠程|弓/.test(t))return "bow";if(/藥水|藥劑/.test(t))return "potion";if(/食物/.test(t))return "food";if(/材料|植物/.test(t))return "herb";if(/背包|袋/.test(t))return "bag";if(/書|文書/.test(t))return "book";if(/卷軸/.test(t))return "scroll";return "coin";}
+
 const DICE = [2, 4, 6, 8, 12, 20];
 const PERIODS = ["上午行動", "下午行動", "夜晚行動", "大行動"];
 const FRESH_CHARACTER = {
@@ -70,9 +78,7 @@ const ATTRIBUTE_CARDS = [
   ["intelligence", "智識", "intelligenceBonus", "✧"],
   ["charisma", "魅力", "charismaBonus", "❖"]
 ];
-const GEAR_ICONS = { mainWeapon: "⚔", offWeapon: "🗡", shield: "🛡", head: "⛑", body: "♜", mount: "♞" };
-const ITEM_ICONS = { "近戰武器": "⚔", "遠程武器": "➶", "盾牌": "🛡", "頭盔": "⛑", "鎧甲": "♜", "坐騎": "♞", "藥水": "⚗", "藥劑": "⚗", "食物": "🍖", "材料": "✦", "雜項": "◇" };
-function itemSymbol(category) { return ITEM_ICONS[category] || "◇"; }
+const GEAR_ICONS = GEAR_PIXEL;
 
 
 const MAP_TERRAIN_BY_CODE = {
@@ -677,7 +683,7 @@ function App() {
           <div className="race-choice-grid">
             {RACE_OPTIONS.map((race) => (
               <button type="button" key={race.value} className={"race-choice" + (selectedRace === race.value ? " selected" : "")} onClick={() => setSelectedRace(race.value)}>
-                <span className="race-choice-symbol">{race.symbol}</span>
+                <span className="race-choice-symbol"><PixelArt kind={RACE_PIXEL[race.value]} label={race.value}/></span>
                 <span className="race-choice-name">{race.value}</span>
                 <span className="race-choice-epithet">{race.epithet}</span>
                 <span className="race-choice-description">{race.description}</span>
@@ -894,12 +900,12 @@ function App() {
               <div className="wow-sheet-grid">
                 <aside className="wow-sheet-left">
                   <div className="wow-identity">
-                    <div className={"character-portrait race-" + (c.race === "森人" ? "forest" : c.race === "奧克" ? "orc" : "human")}><span>{c.race === "森人" ? "❧" : c.race === "奧克" ? "⚔" : "𓃭"}</span><small>{c.race || "旅人"}</small></div>
+                    <div className={"character-portrait race-" + (c.race === "森人" ? "forest" : c.race === "奧克" ? "orc" : "human")}><PixelArt kind={RACE_PIXEL[c.race] || "human"} label={c.race || "旅人"}/><small>{c.race || "旅人"}</small></div>
                     <div className="wow-identity-text"><strong>{myCharacterName}</strong><span>{c.race || "未選種族"} · {c.gender || "性別未記錄"} · {c.age ? c.age + " 歲" : "年齡未記錄"}</span><small>玩家：{player.display_name}{c.culture ? " · " + c.culture : ""}</small></div>
                     <div className="wow-level"><small>LV</small><b>{c.level || 1}</b></div>
                   </div>
                   <div className="wow-exp"><span>經驗值</span><strong>{Number(c.experience || 0).toLocaleString("zh-TW")} EXP</strong><i><b style={{width:(Math.max(0,Number(c.experience||0))%100)+"%"}} /></i></div>
-                  <section className="wow-equipment-panel"><div className="wow-panel-title"><b>裝備欄</b><span>EQUIPMENT</span></div><div className="wow-equipment-grid">{slotLabels.map(([slot,label])=><div className="wow-gear-slot" key={slot} title={c.equipment?.[slot]||label}><span className="wow-gear-icon">{GEAR_ICONS[slot]}</span><span className="wow-gear-name">{c.equipment?.[slot]||label}</span></div>)}</div></section>
+                  <section className="wow-equipment-panel"><div className="wow-panel-title"><b>裝備欄</b><span>EQUIPMENT</span></div><div className="wow-equipment-grid">{slotLabels.map(([slot,label])=><div className="wow-gear-slot" key={slot} title={c.equipment?.[slot]||label}><span className="wow-gear-icon"><PixelArt kind={GEAR_ICONS[slot] || "coin"} label={label}/></span><span className="wow-gear-name">{c.equipment?.[slot]||label}</span></div>)}</div></section>
                   <div className="wow-wallet"><span>◈</span><small>銀幣</small><b>{Number(c.silver||0).toLocaleString("zh-TW")}</b></div>
                 </aside>
                 <div className="wow-sheet-right">
@@ -908,7 +914,7 @@ function App() {
                     <div className="wow-vital"><span>防禦 DEF</span><b>{c.defense??0}</b></div><div className="wow-vital"><span>行動恢復</span><b>{c.actionRestore??1}</b></div><div className="wow-vital"><span>大行動移動</span><b>{c.bigActionMove??1}</b></div>
                   </div></section>
                   <section className="wow-attributes-panel"><div className="wow-panel-title"><b>基本屬性</b><span>{c.race||"角色"} · ATTRIBUTES</span></div><div className="wow-attributes-grid">{ATTRIBUTE_CARDS.map(([field,label,bonus,symbol])=><div className="wow-attribute" key={field}><span>{symbol} {label}</span><b>{c[field]??1}</b><small>鑑定 {Number(c[bonus]||0)>=0?"+":""}{c[bonus]||0}</small></div>)}</div></section>
-                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/{getInventoryCapacity(c)}</span></div><div className="wow-backpack-grid">{Array.from({length:getInventoryCapacity(c)},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>useInventoryItem(index)} title={(isBagExpansionItem(item)?"使用 ":"裝備 ")+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong>{itemSymbol(item.category)}</strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div><p className="wow-bag-hint">點選物品使用／裝備 · 背包擴充道具可增加格數</p></section>
+                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/{getInventoryCapacity(c)}</span></div><div className="wow-backpack-grid">{Array.from({length:getInventoryCapacity(c)},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>useInventoryItem(index)} title={(isBagExpansionItem(item)?"使用 ":"裝備 ")+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong><PixelArt kind={itemPixel(item.category)} label={item.category}/></strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div><p className="wow-bag-hint">點選物品使用／裝備 · 背包擴充道具可增加格數</p></section>
                   <div className="wow-lore-grid"><div><span>NPC RELATIONS</span><b>NPC 關係</b><p>{c.npcRelations||"尚無紀錄"}</p></div><div><span>COMPANIONS</span><b>隨行同伴</b><p>{c.companionNpcs||"目前沒有"}</p></div></div>
                   <p className="wow-readonly-note">角色資料同步於雲端 · 點選背包物品即可裝備</p>
                 </div>
@@ -949,7 +955,7 @@ function App() {
                     <div className="party-list">{players.map((person, index) => {
                       const character = person.character || {};
                       const isOnline = onlineIds.includes(person.id);
-                      return <div className="party-row" key={person.id}><div className={"party-avatar avatar-" + (index % 5)}>{(character.characterName || person.display_name).slice(0,1)}</div><div className="party-meta"><strong>{person.display_name}</strong><span>{character.characterName || "尚未命名"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{width:Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))+"%"}} /></div></div><span className={isOnline ? "status online" : "status offline"}>{isOnline ? "在線" : "離線"}</span></div>;
+                      return <div className="party-row" key={person.id}><div className={"party-avatar avatar-" + (index % 5)}><PixelArt kind={RACE_PIXEL[character.race] || "human"} label={character.race || "旅人"}/></div><div className="party-meta"><strong>{person.display_name}</strong><span>{character.characterName || "尚未命名"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{width:Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))+"%"}} /></div></div><span className={isOnline ? "status online" : "status offline"}>{isOnline ? "在線" : "離線"}</span></div>;
                     })}</div>
                     <button className="btn outline full" onClick={copyInvite}>＋ 分享共同世界網址</button>
                   </section>
@@ -978,7 +984,7 @@ function App() {
             <div className="party-list">{players.map((p, i) => {
               const character = p.character || {};
               const online = onlineIds.includes(p.id);
-              return <div className="party-row" key={p.id}><div className={`party-avatar avatar-${i % 5}`}>{(character.characterName || p.display_name).slice(0,1)}</div><div className="party-meta"><strong>{p.display_name}</strong><span>{character.characterName || "尚未命名角色"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{ width: `${Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))}%` }} /></div></div><span className={online ? "status online" : "status offline"}>{online ? "在線" : "離線"}</span></div>;
+              return <div className="party-row" key={p.id}><div className={`party-avatar avatar-${i % 5}`}><PixelArt kind={RACE_PIXEL[character.race] || "human"} label={character.race || "旅人"}/></div><div className="party-meta"><strong>{p.display_name}</strong><span>{character.characterName || "尚未命名角色"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{ width: `${Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))}%` }} /></div></div><span className={online ? "status online" : "status offline"}>{online ? "在線" : "離線"}</span></div>;
             })}</div>
             <button className="btn outline full" onClick={copyInvite}>＋ 分享共同世界網址</button>
           </section>
