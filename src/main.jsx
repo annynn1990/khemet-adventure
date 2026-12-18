@@ -112,54 +112,71 @@ function drawPixelSprite(ctx, x, y, pattern, colors, pixel = 4) {
     }
   }
 }
-function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol, palette) {
+function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol) {
   const terrain = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
-  ctx.fillStyle = palette?.[symbol] || "#d9d1b9";
+  const colors = {
+    sea: "#4f91aa", river: "#79b2bd", grassland: "#8cae61",
+    woodland: "#4e7c4d", mountain: "#858b83", desert: "#d9b66c",
+    polar: "#d6e4df", settlement: "#b79b69", special: "#9b977e", unknown: "#b9b39e"
+  };
+  ctx.fillStyle = colors[terrain.id] || colors.unknown;
   ctx.fillRect(x, y, MAP_TILE_SIZE, MAP_TILE_SIZE);
-  const seed = Math.abs((mapRow + 1) * 37 + (mapCol + 3) * 19) % 17;
-  if (terrain.id === "sea" || terrain.id === "river") {
-    ctx.fillStyle = terrain.id === "river" ? "rgba(202,232,255,.72)" : "rgba(170,214,255,.54)";
-    ctx.fillRect(x + 3 + seed % 7, y + 7, 8, 2);
-    ctx.fillRect(x + 13, y + 17 + seed % 5, 9, 2);
-    ctx.fillStyle = "rgba(8,33,80,.27)";
-    ctx.fillRect(x + 4, y + 24, 5, 2);
+
+  // Classic, restrained tile motifs: flat ground first, only a few crisp pixels per terrain.
+  const seed = Math.abs((mapRow + 1) * 37 + (mapCol + 3) * 19) % 11;
+  if (terrain.id === "sea") {
+    ctx.fillStyle = "#9bc7cc";
+    ctx.fillRect(x + 4 + seed, y + 8, 6, 1);
+    ctx.fillRect(x + 16 - seed % 4, y + 19, 7, 1);
+  } else if (terrain.id === "river") {
+    ctx.fillStyle = "#c0dcda";
+    ctx.fillRect(x + 3 + seed % 5, y + 7, 7, 1);
+    ctx.fillRect(x + 15, y + 18 + seed % 3, 8, 1);
   } else if (terrain.id === "woodland") {
-    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.tree, PIXEL_SPRITE_COLORS, 2);
-    if (seed % 3 === 0) { ctx.fillStyle = "#79a94a"; ctx.fillRect(x + 22, y + 22, 3, 3); }
+    ctx.fillStyle = "#28563c";
+    ctx.fillRect(x + 10, y + 5, 8, 4);
+    ctx.fillRect(x + 7, y + 9, 14, 4);
+    ctx.fillRect(x + 4, y + 13, 20, 5);
+    ctx.fillStyle = "#76543a";
+    ctx.fillRect(x + 12, y + 18, 4, 6);
+    ctx.fillStyle = "#76a45b";
+    ctx.fillRect(x + 12, y + 7, 3, 2);
   } else if (terrain.id === "mountain") {
-    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.mountain, PIXEL_SPRITE_COLORS, 2);
-    ctx.fillStyle = "rgba(255,255,255,.45)";
-    ctx.fillRect(x + 5 + seed % 9, y + 24, 3, 2);
+    ctx.fillStyle = "#626e6d";
+    ctx.fillRect(x + 5, y + 16, 18, 7);
+    ctx.fillRect(x + 9, y + 11, 11, 6);
+    ctx.fillRect(x + 12, y + 7, 6, 5);
+    ctx.fillStyle = "#e6e7d8";
+    ctx.fillRect(x + 12, y + 7, 5, 3);
+    ctx.fillStyle = "#aeb7ac";
+    ctx.fillRect(x + 17, y + 14, 4, 3);
   } else if (terrain.id === "grassland") {
-    ctx.fillStyle = "#2e7138";
-    ctx.fillRect(x + 4 + seed % 9, y + 15, 2, 6);
-    ctx.fillRect(x + 19, y + 8 + seed % 6, 2, 6);
-    ctx.fillStyle = "#d9e69b";
-    ctx.fillRect(x + 5 + seed % 9, y + 14, 2, 2);
-    ctx.fillRect(x + 20, y + 7 + seed % 6, 2, 2);
+    ctx.fillStyle = "#5c8b4d";
+    ctx.fillRect(x + 5 + seed % 8, y + 14, 1, 5);
+    ctx.fillRect(x + 18, y + 8 + seed % 5, 1, 5);
+    ctx.fillStyle = "#c2ce79";
+    ctx.fillRect(x + 4 + seed % 8, y + 13, 2, 1);
+    ctx.fillRect(x + 17, y + 7 + seed % 5, 2, 1);
   } else if (terrain.id === "desert") {
-    ctx.fillStyle = "rgba(161,112,50,.5)";
-    ctx.fillRect(x + 3, y + 9 + seed % 5, 15, 2);
-    ctx.fillRect(x + 12, y + 21, 12, 2);
-    ctx.fillStyle = "rgba(255,249,211,.65)";
-    ctx.fillRect(x + 5, y + 25, 7, 2);
+    ctx.fillStyle = "#edd18e";
+    ctx.fillRect(x + 5 + seed % 9, y + 8, 2, 1);
+    ctx.fillRect(x + 17, y + 20 - seed % 4, 3, 1);
   } else if (terrain.id === "polar") {
-    ctx.fillStyle = "rgba(255,255,255,.78)";
-    ctx.fillRect(x + 5 + seed % 7, y + 7, 7, 2);
-    ctx.fillRect(x + 18, y + 18 + seed % 4, 6, 2);
-    ctx.fillStyle = "rgba(86,132,179,.34)";
-    ctx.fillRect(x + 3, y + 25, 12, 2);
+    ctx.fillStyle = "#f2f5e9";
+    ctx.fillRect(x + 5 + seed % 7, y + 8, 6, 1);
+    ctx.fillRect(x + 17, y + 19, 5, 1);
   } else if (terrain.id === "settlement" || terrain.id === "special") {
-    ctx.fillStyle = "#93632d";
-    ctx.fillRect(x + 4, y + 20, 20, 5);
-    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS, 2);
+    ctx.fillStyle = "#76513b";
+    ctx.fillRect(x + 8, y + 13, 12, 9);
+    ctx.fillStyle = "#a95e42";
+    ctx.fillRect(x + 7, y + 10, 14, 4);
+    ctx.fillStyle = "#e1c58a";
+    ctx.fillRect(x + 12, y + 16, 4, 6);
   }
-  ctx.fillStyle = "rgba(255,255,255,.12)";
-  ctx.fillRect(x, y, MAP_TILE_SIZE, 1);
-  ctx.fillRect(x, y, 1, MAP_TILE_SIZE);
-  ctx.fillStyle = "rgba(0,0,0,.16)";
-  ctx.fillRect(x, y + MAP_TILE_SIZE - 1, MAP_TILE_SIZE, 1);
-  ctx.fillRect(x + MAP_TILE_SIZE - 1, y, 1, MAP_TILE_SIZE);
+
+  ctx.strokeStyle = "rgba(35, 47, 39, .16)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + .5, y + .5, MAP_TILE_SIZE - 1, MAP_TILE_SIZE - 1);
 }
 function drawPixelPlayer(ctx,x,y,isSelf,name="",race="人類"){
  const portrait=PIXEL_ART[RACE_PIXEL[race]||"human"];
@@ -270,22 +287,10 @@ function App() {
           continue;
         }
         const symbol = mapPixels.grid[worldRow]?.[worldCol] || ".";
-        drawPixelTerrain(ctx, x, y, symbol, worldRow, worldCol, mapPixels.palette);
+        drawPixelTerrain(ctx, x, y, symbol, worldRow, worldCol);
       }
     }
-    // Towns and ports are procedural sprites too: no external image files are required.
-    for (const location of mapLocations.settlements || []) {
-      const vx = Number(location.col) - 1 - mapCamera.col;
-      const vy = Number(location.row) - 1 - mapCamera.row;
-      if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
-      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 2, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS, 2);
-    }
-    for (const port of mapLocations.ports || []) {
-      const vx = Number(port.col) - 1 - mapCamera.col;
-      const vy = Number(port.row) - 1 - mapCamera.row;
-      if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
-      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 2, PIXEL_SPRITES.boat, PIXEL_SPRITE_COLORS, 2);
-    }
+    // City and port markers are rendered once in the overlay layer above the canvas.
     if (selectedTile) {
       const sx = selectedTile.col - 1 - mapCamera.col;
       const sy = selectedTile.row - 1 - mapCamera.row;
@@ -890,7 +895,7 @@ function App() {
                     <div className="wow-vital"><span>防禦 DEF</span><b>{c.defense??0}</b></div><div className="wow-vital"><span>行動恢復</span><b>{c.actionRestore??1}</b></div><div className="wow-vital"><span>大行動移動</span><b>{c.bigActionMove??1}</b></div>
                   </div></section>
                   <section className="wow-attributes-panel"><div className="wow-panel-title"><b>基本屬性</b><span>{c.race||"角色"} · ATTRIBUTES</span></div><div className="wow-attributes-grid">{ATTRIBUTE_CARDS.map(([field,label,bonus,symbol])=><div className="wow-attribute" key={field}><span>{symbol} {label}</span><b>{c[field]??1}</b><small>鑑定 {Number(c[bonus]||0)>=0?"+":""}{c[bonus]||0}</small></div>)}</div></section>
-                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/{getInventoryCapacity(c)}</span></div><div className="wow-backpack-grid">{Array.from({length:getInventoryCapacity(c)},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>useInventoryItem(index)} title={(isBagExpansionItem(item)?"使用 ":"裝備 ")+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong><PixelArt kind={itemPixel(item.category)} label={item.category}/></strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div><p className="wow-bag-hint">點選物品使用／裝備 · 背包擴充道具可增加格數</p></section>
+                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/{getInventoryCapacity(c)}</span></div><div className="wow-backpack-grid">{Array.from({length:getInventoryCapacity(c)},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>useInventoryItem(index)} title={(isBagExpansionItem(item)?"使用 ":"裝備 ")+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong><PixelArt kind={itemPixel(item.category, item.name)} label={item.name || item.category}/></strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div><p className="wow-bag-hint">點選物品使用／裝備 · 背包擴充道具可增加格數</p></section>
                   <div className="wow-lore-grid"><div><span>NPC RELATIONS</span><b>NPC 關係</b><p>{c.npcRelations||"尚無紀錄"}</p></div><div><span>COMPANIONS</span><b>隨行同伴</b><p>{c.companionNpcs||"目前沒有"}</p></div></div>
                   <p className="wow-readonly-note">角色資料同步於雲端 · 點選背包物品即可裝備</p>
                 </div>

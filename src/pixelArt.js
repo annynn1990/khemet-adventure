@@ -157,23 +157,89 @@ export const PIXEL_ART={
   ".KwwwwwwwwK..","KwwwwwwwwwwK.","KWWwwwwwwWWK.","KKWWwwwwWWKK.",
   ".KKWWwwWWKK..","..KKWWWWKK...","....KKKK......","............"
  ])
+
+  staff:px12([".....KK.....",".....KT.....","....KTTK....","....KTTK....","...KTTK.....","...KTTK.....","..KTTK......","..KTTK......",".KTTK.......",".KTTK.......","..KK........","............"]),
+  spear:px12(["..........WW",".........WWW","........WWw.",".......WWw..","......WWw...",".....WWw....","....WWw.....","...WWw......","..WWw.......",".KWW........","..KK........","............"]),
+  dagger:px12(["............","......WW....",".....WWw....","....WWw.....","...WWw......","..WWw.......",".KKK........","..KGGK......","...KK.......","............","............","............"]),
+  axe:px12(["............","..KKK.......",".KWWWWK.....","KWWWWWK.....","KWWWWWK.....",".KWWWWK.....","..KKK.......","...K........","...K........","...K........","...KK.......","............"]),
+  hammer:px12(["............","..KKKKKK....",".KWWWWWWK...","..KKKKKK....","....K.......","....K.......","....K.......","....K.......","....K.......","....K.......","...KKK......","............"]),
+  camel:px12(["............","..KKK.......",".KHHHK.......","KHHHSSKK....","KHSSESKKK...","KKSSSSSSKK..",".KQQKQQQQK..",".KQQKQQQQK..","..KTTK..KTTK.","..KTTK..KTTK.","..KK....KK..","............"]),
+  donkey:px12(["............","...KKK......","..KHHHK.....",".KHHSSKK....","KHSSESKK....",".KSSQQQKK...","..KQQQQQK...","...KTTQKKK..","...K..K..K...","..KK..KK.....","............","............"]),
+  sling:px12(["............","..KK......KK","...K......K.","....K....K..",".....K..K...","......KK....",".....K..K...","....K....K..","...K......K.","..K........K","............","............"]),
+  torch:px12([".....oo.....","....ooyy....","...oyyyyo...","....ooyy....",".....KK.....",".....Kt.....",".....Kt.....",".....Kt.....",".....Kt.....",".....Kt.....",".....KK.....","............"]),
+  sack:px12(["...KKKKKK...","..KTTTTTTK..",".KTTtTTtTTK.",".KTTTTTTTTK.",".KTTTGGTTTK.",".KTTTTTTTTK.",".KTTTTTTTTK.","..KTTTTTTK..","...KTTTTK...","....KKKK....","............","............"]),
+  lamp:px12(["....KKKK....","...KggggK...","..KyyyyyyK..","..KggggggK..","...KGGGGK...","....KTTK....","...KTTTTK...","..KTTTTTTK..","..KKKKKKKK..","............","............","............"]),
+  pottery:px12(["....KKKK....","...KTTTTK...","..KTTTTTTK..",".KTTtTTtTTK.",".KTTTTTTTTK.",".KTTTTTTTTK.",".KTTTTTTTTK.","..KTTTTTTK..","...KTTTTK...","....KKKK....","............","............"]),
+  toolkit:px12(["............","..KKKKKKKK..",".KTTTTTTTTK.",".KTTGGGGTTK.",".KTTTTTTTTK.",".KTTTWWTTTK.",".KTTTTTTTTK.","..KKKKKKKK..","...K....K...","...KKKKKK....","............","............"]),
+  papyrus:px12(["..KKKKKKKK..",".KWWWWWWWWK.",".KWWGGGGWWK.",".KWWWWWWWWK.",".KWWGGGGWWK.",".KWWWWWWWWK.",".KWWWWWWWWK.",".KWWWWWWWWK.","..KKKKKKKK..","...K....K...","....KKKK....","............"]),
+  seal:px12(["....KKKK....","...KGGGGK...","..KGGggGGK..","...KGGGGK...","....KTTK....","....KTTK....","....KTTK....","....KTTK....","...KTTTTK...","...KK..KK...","............","............"]),
+  ring:px12(["............","....KKKK....","...KyyyyK...","..KyyGGyyK..","..KyyGGyyK..","...KyyyyK...","....KKKK....","............","............","............","............","............"]),
+  amulet:px12([".....KK.....","....KYYK....","...KYYYYK...","..KYYGGYYK..","...KYYYYK...","....KYYK....",".....K......",".....K......",".....K......",".....KK.....","............","............"]),
+  music:px12(["............","....KKK.....","...KWWK.....","...KWWK.....","...KWWK.....","...KWWK.....","...KWWK.....","...KWWK.....","..KWWK.......",".KWWK........","KWWK.........","............"]),
+  cloth:px12(["............","..KKKKKKKK..",".KWWWWWWWWK.",".KWWwWWwWWK.",".KWWWWWWWWK.",".KWWWWWWWWK.",".KWWwWWwWWK.",".KWWWWWWWWK.","..KKKKKKKK..","............","............","............"]),
+  toy:px12(["............","...KKKK.....","..KooooK....",".KooOooook...",".KooooooK....","..KooooK....","...KTTK.....","..KTTTTK....","..KTTTTK....","...KKKK.....","............","............"]),
+  scale:px12(["............","....KKKK....","....KWWK....","....KWWK....","KKKKKWWKKKKK",".K..K..K..K..","..K.K..K.K...","...K....K....","..K......K...","............","............","............"]),
 };
 import React from "react";
 export function PixelArt({kind="coin",label=""}){
  const source=PIXEL_ART[kind]||PIXEL_ART.coin;
- const pattern=source.flatMap(line=>{const row=[...line].map(cell=>[cell,cell]).join("");return [row,row];});
- const cells=pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:
-  React.createElement("i",{key:row+"-"+col,style:{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}})
- ));
- return React.createElement("span",{className:"pixel-art",role:"img","aria-label":label||kind,style:{"--pixel-cols":24}},cells);
+ const nodes=[];
+ for(let row=0;row<source.length;row++){
+  const line=source[row];
+  for(let col=0;col<line.length;col++){
+   const color=PIXEL_COLORS[line[col]];
+   if(line[col]!=="."&&color){
+    nodes.push(React.createElement("rect",{key:row+"-"+col,x:col*2,y:row*2,width:2,height:2,fill:color}));
+   }
+  }
+ }
+ return React.createElement("svg",{
+  className:"pixel-art",role:"img","aria-label":label||kind,
+  viewBox:"0 0 24 24",width:"100%",height:"100%",
+  preserveAspectRatio:"xMidYMid meet",
+  style:{display:"block",width:"100%",height:"100%",imageRendering:"pixelated",shapeRendering:"crispEdges"}
+ },nodes);
 }
 export const RACE_PIXEL={人類:"human",森人:"forest",奧克:"orc"};
 export const GEAR_PIXEL={mainWeapon:"sword",offWeapon:"sword",shield:"shield",head:"helmet",body:"armor",mount:"horse"};
-export const itemPixel=(category)=>{
+export const itemPixel=(category,itemName="")=>{
  const t=String(category||"");
- if(/頭盔/.test(t))return "helmet";if(/鎧甲|護甲/.test(t))return "armor";if(/盾/.test(t))return "shield";
- if(/近戰/.test(t))return "sword";if(/遠程|弓/.test(t))return "bow";if(/藥水|藥劑/.test(t))return "potion";
- if(/食物/.test(t))return "food";if(/材料|植物/.test(t))return "herb";if(/背包|袋/.test(t))return "bag";
- if(/書|文書/.test(t))return "book";if(/卷軸/.test(t))return "scroll";return "coin";
+ const n=String(itemName||"");
+ if(/頭盔/.test(t))return "helmet";
+ if(/鎧甲|護甲/.test(t))return "armor";
+ if(/盾/.test(t))return "shield";
+ if(/近戰/.test(t)){
+  if(/木杖/.test(n))return "staff";
+  if(/矛/.test(n))return "spear";
+  if(/匕首/.test(n))return "dagger";
+  if(/錘/.test(n))return "hammer";
+  if(/斧/.test(n))return "axe";
+  return "sword";
+ }
+ if(/遠程/.test(t)){
+  if(/投石索/.test(n))return "sling";
+  if(/標槍/.test(n))return "spear";
+  return "bow";
+ }
+ if(/坐騎/.test(t))return /駱駝/.test(n)?"camel":/驢/.test(n)?"donkey":"horse";
+ if(/火把/.test(n))return "torch";
+ if(/袋/.test(n))return "sack";
+ if(/毛巾/.test(n))return "cloth";
+ if(/玩具/.test(n))return "toy";
+ if(/油燈|香爐/.test(n))return "lamp";
+ if(/秤/.test(n))return "scale";
+ if(/陶罐/.test(n))return "pottery";
+ if(/工具組/.test(n))return "toolkit";
+ if(/莎草紙|文書/.test(n))return "papyrus";
+ if(/印章/.test(n))return "seal";
+ if(/戒指|手鐲/.test(n))return "ring";
+ if(/項鍊|護身符|神像/.test(n))return "amulet";
+ if(/骨笛|手鼓|豎琴/.test(n))return "music";
+ if(/書|文書/.test(n))return "book";
+ if(/卷軸/.test(n))return "scroll";
+ if(/藥水|藥劑/.test(t))return "potion";
+ if(/食物/.test(t))return "food";
+ if(/材料|植物/.test(t))return "herb";
+ return "coin";
 };
 export const PIXEL_SPRITES={tree:PIXEL_ART.tree,mountain:PIXEL_ART.mountain,house:PIXEL_ART.town,boat:PIXEL_ART.ship};
