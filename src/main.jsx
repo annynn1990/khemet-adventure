@@ -1,31 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, isConfigured } from "./api.js";
+import { PixelArt, PIXEL_ART, PIXEL_COLORS, PIXEL_SPRITES, RACE_PIXEL, GEAR_PIXEL, itemPixel } from "./pixelArt.js";
 import "./style.css";
 
-
-const PIXEL_ART = {"human":["..ssss..",".sSSSSs.","..sFFs..","..sFFs..",".BBBBBB.","..BWWB..","..B..B.."],"forest":["...gg...","..gGGg..",".gGGGGg.","..gFFg..","..gFFg..",".GGGGGG.","..G..G.."],"orc":["..oooo..",".oOOOOo.","..oFFo..","..oFFo..",".GGGGGG.","..GWWG..","..G..G.."],"helmet":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM","..M..M..","..M..M.."],"sword":["....M...","...MS...","..MS....",".MS.....","MS......","SS......",".S......","........"],"shield":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM..","...MM..."],"armor":[".MMMMMM.",".MSSSSM.",".MSSSSM.","..MSSM..","..MSSM..",".M....M.","MM....MM"],"bow":["M.......",".M......","..M.....","...M....","....M...",".....M..","......M.",".......M"],"potion":["...MM...","...MM...","..MSSM..",".MSSSSM.",".MSSSSM.",".MSSSSM.","..MMMM.."],"food":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM.."],"herb":["...G....","..GGG...","...G.G..","..GGG...","...G....","...G....","..BBB..."],"bag":[".MMMMMM.",".MSSSSM.",".MSSSSM.",".MSSSSM.",".MMMMMM.","..M..M.."],"coin":["..YYYY..",".YyyyyY.","YyyyyyyY","YyyyyyyY",".YyyyyY.","..YYYY.."],"scroll":[".MMMMMM.","MSSSSSSM","MSSSSSSM","MSSSSSSM","MMMMMMMM","..M..M.."],"book":["MMMMMMMM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MMMMMMMM"]};
-const PIXEL_LIGHT={s:"1",S:"2",F:"3",B:"4",W:"5",g:"6",G:"7",o:"8",O:"9",M:"0",y:"a",Y:"b"};
-const PIXEL_SHADE={s:"c",S:"d",F:"e",B:"f",W:"5",g:"h",G:"i",o:"j",O:"k",M:"l",y:"m",Y:"n"};
-const PIXEL_COLORS={s:"#75482f",S:"#e7bc8c",F:"#28212a",B:"#385f7b",W:"#f1e5c9",g:"#23482e",G:"#527d43",o:"#58663b",O:"#afc37c",M:"#766d5c",y:"#88642f",Y:"#e3bd66","1":"#c18a5c","2":"#fff0d2","3":"#51404b","4":"#7ca6bd","5":"#fff9ea","6":"#416e3a","7":"#8faf59","8":"#71834c","9":"#d4e29e","0":"#aba18c",a:"#b38a48",b:"#fff0ae",c:"#4a3022",d:"#bd8b61",e:"#17131b",f:"#203e56",h:"#163923",i:"#355d32",j:"#39482b",k:"#81985a",l:"#554c41",m:"#5d4422",n:"#a48039"};
-function PixelArt({kind="coin",label=""}){
- const source=PIXEL_ART[kind]||PIXEL_ART.coin;
- const pattern=source.flatMap(line=>{
-  const hi=[...line].flatMap(cell=>cell==="."?[".","."]:[PIXEL_LIGHT[cell]||cell,cell]);
-  const lo=[...line].flatMap(cell=>cell==="."?[".","."]:[cell,PIXEL_SHADE[cell]||cell]);
-  return [hi.join(""),lo.join("")];
- });
- return <span className="pixel-art" role="img" aria-label={label||kind} style={{"--pixel-cols":16}}>
-  {pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:<i key={row+"-"+col} style={{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}}/>))}
- </span>;
-}
-PIXEL_ART.map=PIXEL_ART.book; PIXEL_ART.battle=PIXEL_ART.sword; PIXEL_ART.party=PIXEL_ART.human;
-PIXEL_ART.journal=PIXEL_ART.scroll; PIXEL_ART.dice=PIXEL_ART.shield; PIXEL_ART.market=PIXEL_ART.coin;
-PIXEL_ART.town=PIXEL_ART.bag; PIXEL_ART.capital=PIXEL_ART.shield; PIXEL_ART.holyCity=PIXEL_ART.scroll; PIXEL_ART.ship=PIXEL_ART.bow;
-
-const RACE_PIXEL={人類:"human",森人:"forest",奧克:"orc"};
-const GEAR_PIXEL={mainWeapon:"sword",offWeapon:"sword",shield:"shield",head:"helmet",body:"armor",mount:"human"};
-function itemPixel(category){const t=String(category||"");if(/頭盔/.test(t))return "helmet";if(/鎧甲|護甲/.test(t))return "armor";if(/盾/.test(t))return "shield";if(/近戰/.test(t))return "sword";if(/遠程|弓/.test(t))return "bow";if(/藥水|藥劑/.test(t))return "potion";if(/食物/.test(t))return "food";if(/材料|植物/.test(t))return "herb";if(/背包|袋/.test(t))return "bag";if(/書|文書/.test(t))return "book";if(/卷軸/.test(t))return "scroll";return "coin";}
 
 const DICE = [2, 4, 6, 8, 12, 20];
 const PERIODS = ["上午行動", "下午行動", "夜晚行動"];
@@ -124,18 +102,7 @@ const MAP_TERRAIN_FALLBACK = { id: "unknown", label: "未分類地塊" };
 const MAP_VIEW_CELLS = 17;
 const MAP_TILE_SIZE = 28;
 const MAP_CAMERA_STEP = 3
-const PIXEL_SPRITES = {
-  tree: ["..GGG..",".GGGGG.","GGGGGGG","GGGGGGG",".GGGGG.","..TT...","..TT..."],
-  mountain: ["...SS..","..SSSS.",".SSWSS.","SSWWSSS","SSSSSSS",".RRRRR.","..RRR.."],
-  house: ["...RR..","..RRRR.",".RRRRRR","WWWWWWW","WWYWWWW","WWYWWWW","WWWWWWW"],
-  boat: ["...BB..","..BBBB.",".BBBBBB","..BBBB.",".WWWWWW","..WWWW.","...WW.."]
-};
-const PIXEL_SPRITE_COLORS = {
-  tree: { G:"#1e5127", T:"#79512f" },
-  mountain: { S:"#666b69", W:"#e5e8df", R:"#454a4b" },
-  house: { R:"#8c492d", W:"#e3c98d", Y:"#6c4829" },
-  boat: { B:"#8a552d", W:"#f0e7cd" }
-};
+const PIXEL_SPRITE_COLORS = PIXEL_COLORS;
 function drawPixelSprite(ctx, x, y, pattern, colors, pixel = 4) {
   for (let row = 0; row < pattern.length; row++) {
     for (let col = 0; col < pattern[row].length; col++) {
@@ -158,10 +125,10 @@ function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol, palette) {
     ctx.fillStyle = "rgba(8,33,80,.27)";
     ctx.fillRect(x + 4, y + 24, 5, 2);
   } else if (terrain.id === "woodland") {
-    drawPixelSprite(ctx, x, y, PIXEL_SPRITES.tree, PIXEL_SPRITE_COLORS.tree, 4);
+    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.tree, PIXEL_SPRITE_COLORS, 2);
     if (seed % 3 === 0) { ctx.fillStyle = "#79a94a"; ctx.fillRect(x + 22, y + 22, 3, 3); }
   } else if (terrain.id === "mountain") {
-    drawPixelSprite(ctx, x, y, PIXEL_SPRITES.mountain, PIXEL_SPRITE_COLORS.mountain, 4);
+    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.mountain, PIXEL_SPRITE_COLORS, 2);
     ctx.fillStyle = "rgba(255,255,255,.45)";
     ctx.fillRect(x + 5 + seed % 9, y + 24, 3, 2);
   } else if (terrain.id === "grassland") {
@@ -186,7 +153,7 @@ function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol, palette) {
   } else if (terrain.id === "settlement" || terrain.id === "special") {
     ctx.fillStyle = "#93632d";
     ctx.fillRect(x + 4, y + 20, 20, 5);
-    drawPixelSprite(ctx, x + 2, y, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS.house, 4);
+    drawPixelSprite(ctx, x + 2, y + 2, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS, 2);
   }
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.fillRect(x, y, MAP_TILE_SIZE, 1);
@@ -195,19 +162,12 @@ function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol, palette) {
   ctx.fillRect(x, y + MAP_TILE_SIZE - 1, MAP_TILE_SIZE, 1);
   ctx.fillRect(x + MAP_TILE_SIZE - 1, y, 1, MAP_TILE_SIZE);
 }
-function drawPixelPlayer(ctx, x, y, isSelf, name = "") {
-  const shirt = isSelf ? "#e4ac3e" : "#4e94ad";
-  ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.fillRect(x + 4, y + 22, 20, 3);
-  ctx.fillStyle = "#59402d"; ctx.fillRect(x + 8, y + 3, 12, 7);
-  ctx.fillStyle = "#edc99b"; ctx.fillRect(x + 9, y + 5, 10, 9);
-  ctx.fillStyle = shirt; ctx.fillRect(x + 6, y + 13, 16, 9);
-  ctx.fillStyle = "#533d2e"; ctx.fillRect(x + 7, y + 21, 5, 5); ctx.fillRect(x + 16, y + 21, 5, 5);
-  ctx.fillStyle = "#fff0c8"; ctx.fillRect(x + 10, y + 8, 2, 2); ctx.fillRect(x + 16, y + 8, 2, 2);
-  if (name) {
-    ctx.fillStyle = "rgba(22,34,38,.82)"; ctx.fillRect(x - 3, y - 7, 34, 8);
-    ctx.fillStyle = "#fff4d8"; ctx.font = "bold 7px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(String(name).slice(0, 4), x + 14, y - 3);
-  }
+function drawPixelPlayer(ctx,x,y,isSelf,name="",race="人類"){
+ const portrait=PIXEL_ART[RACE_PIXEL[race]||"human"];
+ ctx.fillStyle="rgba(14,25,25,.34)";ctx.fillRect(x+4,y+25,20,2);
+ drawPixelSprite(ctx,x+2,y+2,portrait,PIXEL_COLORS,2);
+ if(isSelf){ctx.strokeStyle="#fff0a4";ctx.lineWidth=1.5;ctx.strokeRect(x+1,y+1,26,26);}
+ if(name){const label=String(name).slice(0,4);ctx.font="bold 7px Arial";const width=Math.max(28,ctx.measureText(label).width+6);ctx.fillStyle="rgba(18,31,39,.9)";ctx.fillRect(x+13-width/2,y-8,width,8);ctx.fillStyle="#fff4d8";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,x+13,y-4);}
 }
 
 const slotLabels = [
@@ -318,13 +278,13 @@ function App() {
       const vx = Number(location.col) - 1 - mapCamera.col;
       const vy = Number(location.row) - 1 - mapCamera.row;
       if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
-      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 1, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS.house, 3);
+      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 2, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS, 2);
     }
     for (const port of mapLocations.ports || []) {
       const vx = Number(port.col) - 1 - mapCamera.col;
       const vy = Number(port.row) - 1 - mapCamera.row;
       if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
-      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 1, PIXEL_SPRITES.boat, PIXEL_SPRITE_COLORS.boat, 3);
+      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 2, PIXEL_SPRITES.boat, PIXEL_SPRITE_COLORS, 2);
     }
     if (selectedTile) {
       const sx = selectedTile.col - 1 - mapCamera.col;
@@ -340,7 +300,7 @@ function App() {
       const vx = Number(person.map_col) - 1 - mapCamera.col;
       const vy = Number(person.map_row) - 1 - mapCamera.row;
       if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
-      drawPixelPlayer(ctx, vx * MAP_TILE_SIZE + 1, vy * MAP_TILE_SIZE + 1, person.id === player?.id, person.display_name);
+      drawPixelPlayer(ctx, vx * MAP_TILE_SIZE + 1, vy * MAP_TILE_SIZE + 1, person.id === player?.id, person.display_name, person.character?.race || "人類");
     }
   }, [mapPixels, mapLocations, mapCamera, players, player, selectedTile]);
 
@@ -847,7 +807,7 @@ function App() {
                 {selectedLocation && (
                   <div className="map-location-inspector">
                     <span className={"map-location-type " + (selectedLocation.type || "place")}>
-                      {selectedLocation.type === "port" ? "⚓" : selectedLocation.type === "capital" ? "王" : selectedLocation.type === "holy_city" ? "聖" : selectedLocation.type === "sea_name" ? "海" : selectedLocation.type === "route_name" ? "路" : "城"}
+                      {selectedLocation.type === "port" ? <PixelArt kind="ship" label="港口"/> : selectedLocation.type === "capital" ? <PixelArt kind="capital" label="君主行在"/> : selectedLocation.type === "holy_city" ? <PixelArt kind="holyCity" label="聖城"/> : selectedLocation.type === "sea_name" ? <PixelArt kind="map" label="海域"/> : selectedLocation.type === "route_name" ? <PixelArt kind="map" label="路線"/> : <PixelArt kind="town" label="城市"/>}
                     </span>
                     <div className="map-location-copy">
                       <div className="map-location-title">
@@ -885,8 +845,8 @@ function App() {
                       <strong>城市與聖城</strong>
                       <div className="map-place-index-grid">
                         {(mapLocations.settlements || []).map((location) => (
-                          <button type="button" key={location.cell} className={selectedLocation?.cell === location.cell ? "active" : ""} onClick={() => setSelectedLocation(location)}>
-                            <b>{location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}</b>
+                          <button type="button" key={location.cell} className={selectedLocation?.cell === location.cell ? "active" : ""} onClick={() => { setSelectedLocation(location); moveTo(location.col,location.row); }}>
+                            <b><PixelArt kind={location.type === "capital" ? "capital" : location.type === "holy_city" ? "holyCity" : "town"} label={location.name}/></b>
                             <span>{location.name}</span>
                             <small>{location.region}</small>
                           </button>
@@ -897,7 +857,7 @@ function App() {
                       <strong>港口位置</strong>
                       <div className="map-port-index-grid">
                         {(mapLocations.ports || []).map((port) => (
-                          <button type="button" key={port.cell} className={selectedLocation?.cell === port.cell ? "active" : ""} onClick={() => setSelectedLocation(port)}>⚓ {port.cell}</button>
+                          <button type="button" key={port.cell} className={selectedLocation?.cell === port.cell ? "active" : ""} onClick={() => { setSelectedLocation(port); moveTo(port.col,port.row); }}><PixelArt kind="ship" label="港口"/> {port.cell}</button>
                         ))}
                       </div>
                     </div>

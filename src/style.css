@@ -512,3 +512,32 @@
 .game-hotbar{width:100%;gap:2px;padding:5px 4px max(6px,env(safe-area-inset-bottom))}.game-hotbar-button{min-height:40px}.game-hotbar-button>small{font-size:6px}.game-window-backdrop{padding:8px 5px 66px}.game-window{max-height:calc(100dvh - 82px);width:calc(100vw - 10px)}}
 .pixel-art{width:46px;height:46px;grid-template-columns:repeat(16,minmax(0,1fr));grid-template-rows:repeat(16,minmax(0,1fr));gap:0;image-rendering:pixelated;filter:drop-shadow(1px 2px 0 #33271966)}.pixel-art i{border:0;min-width:0;min-height:0;box-shadow:inset .4px .4px 0 #ffffff20}
 .race-choice-symbol .pixel-art{width:52px;height:52px}.character-portrait .pixel-art{width:58px;height:58px}.wow-gear-icon .pixel-art{width:36px;height:36px}.wow-bag-slot strong .pixel-art{width:32px;height:32px}.party-avatar .pixel-art{width:24px;height:24px}
+
+/* Refined 24x24 pixel sprites: individual silhouettes, no generic icon substitutions */
+.pixel-art{
+ display:inline-grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(24,minmax(0,1fr));
+ gap:0;width:48px;height:48px;flex:none;vertical-align:middle;image-rendering:pixelated;image-rendering:crisp-edges;
+ filter:drop-shadow(1px 2px 0 #33271955)
+}
+.pixel-art i{display:block;min-width:0;min-height:0;border:0;box-shadow:none}
+.race-choice-symbol .pixel-art{width:56px;height:56px}
+.character-portrait .pixel-art{width:52px;height:52px}
+.wow-gear-icon .pixel-art{width:36px;height:36px}
+.wow-bag-slot strong .pixel-art{width:32px;height:32px}
+.party-avatar .pixel-art{width:27px;height:27px}
+.map-place-marker{width:20px;height:20px}
+.map-port-marker{width:16px;height:16px}
+.map-place-marker .pixel-art{width:17px;height:17px;filter:drop-shadow(1px 1px 0 #33271988)}
+.map-port-marker .pixel-art{width:13px;height:13px;filter:drop-shadow(1px 1px 0 #33271988)}
+.map-location-type{width:34px;height:34px}
+.map-location-type .pixel-art{width:28px;height:28px}
+.map-place-index-grid button>b .pixel-art{width:20px;height:20px}
+.map-port-index-grid .pixel-art{width:15px;height:15px}
+@media(max-width:760px){
+ .character-portrait .pixel-art{width:40px;height:40px}
+ .wow-gear-icon .pixel-art{width:26px;height:26px}
+ .wow-bag-slot strong .pixel-art{width:24px;height:24px}
+ .party-avatar .pixel-art{width:23px;height:23px}
+ .map-place-marker .pixel-art{width:15px;height:15px}
+ .map-port-marker .pixel-art{width:12px;height:12px}
+}
