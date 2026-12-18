@@ -62,6 +62,8 @@ function App() {
   const [onlineIds, setOnlineIds] = useState([]);
   const [events, setEvents] = useState([]);
   const [catalog, setCatalog] = useState({ equipment: [], items: [], merchant_refresh: [] });
+  const [mapPixels, setMapPixels] = useState(null);
+  const [tileSize, setTileSize] = useState(11);
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
   const [diceResult, setDiceResult] = useState(null);
@@ -79,6 +81,10 @@ function App() {
       .then((r) => r.json())
       .then(setCatalog)
       .catch(() => {});
+    fetch(`${import.meta.env.BASE_URL}map-pixels.json`)
+      .then((r) => r.json())
+      .then(setMapPixels)
+      .catch((e) => setError(e.message || "無法載入像素地圖。"));
   }, []);
 
   useEffect(() => {
@@ -205,72 +211,90 @@ function App() {
     if (eventError) setError(eventError.message);
   }, []);
 
-  const enterRoom = async (mode) => {
-    if (!supabase || !user) return setError("尚未連線。");
-    const name = displayNameInput.trim();
-    if (!name) return setError("請先輸入玩家名稱。");
+  const enterWorld = async () => {
+    if (!supabase || !user || roomRef.current) return;
     setBusy(true);
     setError("");
     try {
-      let roomData;
-      if (mode === "create") {
-        const codeBytes = new Uint8Array(3);
-        crypto.getRandomValues(codeBytes);
-        const code = "KMT-" + [...codeBytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      let roomResult = await supabase.from("game_rooms").select("*").eq("code", "KMT-WORLD").maybeSingle();
+      if (roomResult.error) throw roomResult.error;
+      let roomData = roomResult.data;
+
+      // Create the one permanent world only once. If two visitors arrive at
+      // the same moment, the unique code makes the losing insert re-read it.
+      if (!roomData) {
         const created = await supabase.from("game_rooms").insert({
-          code,
-          title: "凱麥特大陸冒險",
+          code: "KMT-WORLD",
+          title: "凱麥特大陸共同世界",
           host_id: user.id,
           game_day: 1,
           time_of_day: "上午行動",
         }).select("*").single();
-        if (created.error) throw created.error;
-        roomData = created.data;
-        setRoomCodeInput(code);
-      } else {
-        const code = roomCodeInput.trim().toUpperCase();
-        const found = await supabase.from("game_rooms").select("*").eq("code", code).single();
-        if (found.error) throw new Error(found.error.code === "PGRST116" ? "找不到此房間，請檢查房間代碼。" : found.error.message);
-        roomData = found.data;
+        if (created.error && created.error.code !== "23505") throw created.error;
+        if (created.data) roomData = created.data;
+        else {
+          roomResult = await supabase.from("game_rooms").select("*").eq("code", "KMT-WORLD").single();
+          if (roomResult.error) throw roomResult.error;
+          roomData = roomResult.data;
+        }
       }
-      let playerData = await supabase.from("game_players")
+
+      let playerResult = await supabase.from("game_players")
         .select("*")
         .eq("room_id", roomData.id)
         .eq("owner_id", user.id)
         .maybeSingle();
-      if (playerData.error) throw playerData.error;
-      if (!playerData.data) {
+      if (playerResult.error) throw playerResult.error;
+      let playerData = playerResult.data;
+      if (!playerData) {
+        const countResult = await supabase.from("game_players")
+          .select("id", { count: "exact", head: true })
+          .eq("room_id", roomData.id);
+        if (countResult.error) throw countResult.error;
+        const index = countResult.count || 0;
+        const displayName = `旅人-${user.id.slice(0, 5).toUpperCase()}`;
         const createdPlayer = await supabase.from("game_players").insert({
           room_id: roomData.id,
           owner_id: user.id,
-          display_name: name,
-          role: roomData.host_id === user.id ? "gm" : "player",
-          character: { ...FRESH_CHARACTER, characterName: name },
-          map_col: 33,
-          map_row: 53,
+          display_name: displayName,
+          role: "player",
+          character: { ...FRESH_CHARACTER, characterName: displayName },
+          map_col: (index % 43) + 1,
+          map_row: (Math.floor(index / 43) % 87) + 1,
         }).select("*").single();
-        if (createdPlayer.error) throw createdPlayer.error;
-        playerData = { data: createdPlayer.data, error: null };
-      } else if (playerData.data.display_name !== name) {
-        const renamed = await supabase.from("game_players").update({ display_name: name }).eq("id", playerData.data.id).select("*").single();
-        if (renamed.error) throw renamed.error;
-        playerData = { data: renamed.data, error: null };
+        if (createdPlayer.error && createdPlayer.error.code !== "23505") throw createdPlayer.error;
+        if (createdPlayer.data) {
+          playerData = createdPlayer.data;
+          await addInitialEvent(`${displayName} 進入了凱麥特大陸共同世界。`, roomData, playerData);
+        } else {
+          playerResult = await supabase.from("game_players")
+            .select("*").eq("room_id", roomData.id).eq("owner_id", user.id).single();
+          if (playerResult.error) throw playerResult.error;
+          playerData = playerResult.data;
+        }
       }
+
       setRoom(roomData);
       roomRef.current = roomData;
-      setPlayer(playerData.data);
-      playerRef.current = playerData.data;
+      setPlayer(playerData);
+      playerRef.current = playerData;
       setTab("map");
-      await addInitialEvent(mode === "create" ? `${name} 開啟了新的凱麥特大陸冒險。` : `${name} 加入了冒險。`, roomData, playerData.data);
-      await refreshRoom(roomData.id, playerData.data.id);
-      await startRealtime(roomData, playerData.data, user);
-      setNotice(`已進入房間 ${roomData.code}`);
+      await refreshRoom(roomData.id, playerData.id);
+      await startRealtime(roomData, playerData, user);
+      setNotice("已連線至凱麥特大陸共同世界。");
     } catch (e) {
-      setError(e.message || "加入房間失敗。");
+      setError(e.message || "連線共同世界失敗。");
     } finally {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!authReady || !user || roomRef.current) return;
+    let active = true;
+    enterWorld().catch((e) => { if (active) setError(e.message || "連線共同世界失敗。"); });
+    return () => { active = false; };
+  }, [authReady, user]);
 
   async function addInitialEvent(message, roomData, playerData) {
     await supabase.from("game_events").insert({
@@ -308,9 +332,11 @@ function App() {
 
   const moveTo = async (event) => {
     if (!player) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const col = Math.max(1, Math.min(43, Math.floor(((event.clientX - rect.left) / rect.width) * 43) + 1));
-    const row = Math.max(1, Math.min(87, Math.floor(((event.clientY - rect.top) / rect.height) * 87) + 1));
+    const cell = event.target.closest("[data-map-cell]");
+    if (!cell) return;
+    const col = Number(cell.dataset.col);
+    const row = Number(cell.dataset.row);
+    if (!Number.isInteger(col) || !Number.isInteger(row)) return;
     const { error: moveError } = await supabase.from("game_players")
       .update({ map_col: col, map_row: row })
       .eq("id", player.id)
@@ -362,16 +388,15 @@ function App() {
   };
 
   const advanceAction = async () => {
-    if (!room || !player || room.host_id !== user?.id) return;
+    if (!room || !player) return;
     const idx = PERIODS.indexOf(room.time_of_day);
     const nextTime = idx < 0 || idx === PERIODS.length - 1 ? PERIODS[0] : PERIODS[idx + 1];
     const nextDay = idx < 0 || idx === PERIODS.length - 1 ? room.game_day + 1 : room.game_day;
     const { error: updateError } = await supabase.from("game_rooms")
       .update({ time_of_day: nextTime, game_day: nextDay })
-      .eq("id", room.id)
-      .eq("host_id", user.id);
+      .eq("id", room.id);
     if (updateError) return setError(updateError.message);
-    await addEvent(`主持人推進時間：第 ${nextDay} 年／${nextTime}。`, "time", { gameDay: nextDay, timeOfDay: nextTime });
+    await addEvent(`${player.display_name} 推進共同世界時間：第 ${nextDay} 日／${nextTime}。`, "time", { gameDay: nextDay, timeOfDay: nextTime });
     setRoom((old) => old ? { ...old, time_of_day: nextTime, game_day: nextDay } : old);
   };
 
@@ -401,15 +426,14 @@ function App() {
   };
 
   const copyInvite = async () => {
+    const url = `${window.location.origin}${window.location.pathname}`;
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname} 房間代碼：${room.code}`);
-      setNotice("已複製房間邀請資訊。");
+      await navigator.clipboard.writeText(url);
+      setNotice("共同世界網址已複製，分享網址即可進入同一個世界。");
     } catch {
-      setNotice(`房間代碼：${room.code}`);
+      setNotice(`共同世界網址：${url}`);
     }
   };
-
-  const isHost = room && player && room.host_id === user?.id;
   const c = player?.character || FRESH_CHARACTER;
   const allItems = useMemo(() => [...(catalog.equipment || []), ...(catalog.items || [])], [catalog]);
   const categories = useMemo(() => ["全部", ...new Set(allItems.map((i) => i.category).filter(Boolean))], [allItems]);
@@ -433,16 +457,10 @@ function App() {
           </section>
         ) : (
           <section className="entry-card">
-            <label>玩家名稱</label>
-            <input value={displayNameInput} onChange={(e) => setDisplayNameInput(e.target.value)} maxLength={40} placeholder="輸入玩家名稱" />
-            <label>房間代碼（加入房間時填寫）</label>
-            <input value={roomCodeInput} onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="KMT-XXXXXX" maxLength={10} />
-            <div className="entry-actions">
-              <button className="btn primary" disabled={busy || !user} onClick={() => enterRoom("create")}>{busy ? "請稍候…" : "建立新房間"}</button>
-              <button className="btn outline" disabled={busy || !user || !roomCodeInput.trim()} onClick={() => enterRoom("join")}>加入房間</button>
-            </div>
-            {error && <p className="error-msg">{error}</p>}
-            <p className="entry-foot">每個房間有獨立的大陸旅程，玩家可透過代碼加入。</p>
+            <h2>正在連線共同世界</h2>
+            <p>所有旅人共用同一張大陸地圖、世界時間及冒險紀錄，不需要建立房間或等待主持人開局。</p>
+            {error ? <p className="error-msg">{error}</p> : <p className="entry-foot">正在自動建立旅人身份並載入雲端角色資料…</p>}
+            <button className="btn outline" disabled={busy} onClick={() => window.location.reload()}>重新連線</button>
           </section>
         )}
         {configured && error && <div className="toast error">{error}</div>}
@@ -462,9 +480,8 @@ function App() {
         </div>
         <div className="top-actions">
           <span className="online-label"><i /> {onlineCount} 人在線</span>
-          <span className="room-code">房間 {room.code}</span>
-          <button className="btn outline small" onClick={copyInvite}>複製邀請碼</button>
-          <button className="btn ghost small" onClick={async () => { await supabase.removeChannel(channelRef.current); setRoom(null); setPlayer(null); roomRef.current = null; playerRef.current = null; }}>離開房間</button>
+          <span className="room-code">單一共同世界伺服器</span>
+          <button className="btn outline small" onClick={copyInvite}>分享世界網址</button>
         </div>
       </header>
 
@@ -484,18 +501,40 @@ function App() {
           {tab === "map" && (
             <>
               <section className="panel map-panel">
-                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">43 × 87 可移動區</span></div>
-                <div className="map-wrap">
-                  <div className="map-area" onClick={moveTo} role="button" tabIndex={0} aria-label="點擊地圖移動自己的角色">
-                    <img src={`${import.meta.env.BASE_URL}khemet-map.png`} alt="凱麥特大陸原始地圖" />
-                    {players.map((p) => (
-                      <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${((p.map_col - 0.5) / 43) * 100}%`, top: `${((p.map_row - 0.5) / 87) * 100}%` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
-                        <span>{p.display_name.slice(0, 1)}</span>
-                      </div>
-                    ))}
-                    <div className="map-help">點擊地圖移動 · 目前座標 {player.map_col}・{player.map_row}</div>
+                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">43 × 87 像素方塊</span></div>
+                <div className="map-controls">
+                  <span>地圖由原始 Excel 色彩矩陣即時生成</span>
+                  <div className="map-zoom">
+                    <button className="btn small outline" disabled={tileSize <= 7} onClick={() => setTileSize((size) => Math.max(7, size - 2))}>−</button>
+                    <span>{tileSize}px</span>
+                    <button className="btn small outline" disabled={tileSize >= 19} onClick={() => setTileSize((size) => Math.min(19, size + 2))}>＋</button>
                   </div>
                 </div>
+                <div className="map-wrap">
+                  {mapPixels?.grid?.length ? (
+                    <div className="pixel-map" onClick={moveTo} style={{ gridTemplateColumns: `repeat(${mapPixels.width}, ${tileSize}px)` }}>
+                      {mapPixels.grid.map((line, row) => Array.from(line).map((symbol, col) => (
+                        <button
+                          key={`${row}-${col}`}
+                          type="button"
+                          className="map-tile"
+                          data-map-cell="true"
+                          data-col={col + 1}
+                          data-row={row + 1}
+                          style={{ width: tileSize, height: tileSize, backgroundColor: mapPixels.palette[symbol] || "#dfd1ae" }}
+                          title={`座標 ${col + 1}・${row + 1}`}
+                          aria-label={`移動至第 ${col + 1} 欄、第 ${row + 1} 列`}
+                        />
+                      )))}
+                      {players.map((p) => (
+                        <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${((p.map_col - 0.5) / mapPixels.width) * 100}%`, top: `${((p.map_row - 0.5) / mapPixels.height) * 100}%` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
+                          <span>{p.display_name.slice(0, 1)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
+                </div>
+                <div className="map-help">點擊像素格移動 · 目前座標 {player.map_col}・{player.map_row}</div>
                 <div className="map-legend"><span><i className="water" />海域</span><span><i className="green" />草原／綠地</span><span><i className="sand" />沙地</span><span><i className="mountain" />山地／岩區</span></div>
               </section>
               <section className="panel action-panel">
@@ -505,7 +544,7 @@ function App() {
                 </div>
                 <div className="action-row">
                   <button className="btn outline" onClick={rest}>記錄休息</button>
-                  <button className="btn primary" disabled={!isHost} onClick={advanceAction}>{isHost ? "主持人推進下一時段" : "等待主持人推進時段"}</button>
+                  <button className="btn primary" onClick={advanceAction}>推進共同世界時段</button>
                 </div>
                 <p className="rule-note">原表規則列有上午、下午、夜晚、大行動及休息；商人刷新數量已保留在市集資料中。</p>
               </section>
@@ -595,7 +634,7 @@ function App() {
               const online = onlineIds.includes(p.id);
               return <div className="party-row" key={p.id}><div className={`party-avatar avatar-${i % 5}`}>{(character.characterName || p.display_name).slice(0,1)}</div><div className="party-meta"><strong>{p.display_name}</strong><span>{character.characterName || "尚未命名角色"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{ width: `${Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))}%` }} /></div></div><span className={online ? "status online" : "status offline"}>{online ? "在線" : "離線"}</span></div>;
             })}</div>
-            <button className="btn outline full" onClick={copyInvite}>＋ 複製房間邀請資訊</button>
+            <button className="btn outline full" onClick={copyInvite}>＋ 分享共同世界網址</button>
           </section>
 
           <section className="panel">
@@ -614,7 +653,7 @@ function App() {
       </div>
 
       {(notice || error) && <div className={`toast ${error ? "error" : ""}`} role="status"><span>{error || notice}</span><button onClick={() => { setNotice(""); setError(""); }}>×</button></div>}
-      <footer className="footer"><span>凱麥特大陸 · 依原始 Excel 規則製作</span><span>GITHUB PROJECT · SUPABASE CLOUD DATA</span></footer>
+      <footer className="footer"><span>凱麥特大陸 · 單一共同世界伺服器</span><span>GITHUB PAGES · SUPABASE CLOUD DATA</span></footer>
     </main>
   );
 }
