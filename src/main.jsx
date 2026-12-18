@@ -335,7 +335,7 @@ function App() {
         </div>
         <div className="top-actions">
           <span className="online-label"><i /> {onlineCount} 人在線</span>
-          <span className="room-code">單一共同世界伺服器</span>
+          <span className="room-code">大陸第一伺服器</span>
           <button className="btn outline small" onClick={copyInvite}>分享世界網址</button>
         </div>
       </header>
@@ -507,7 +507,7 @@ function App() {
       </div>
 
       {(notice || error) && <div className={`toast ${error ? "error" : ""}`} role="status"><span>{error || notice}</span><button onClick={() => { setNotice(""); setError(""); }}>×</button></div>}
-      <footer className="footer"><span>凱麥特大陸 · 單一共同世界伺服器</span><span>GITHUB PAGES · CLOUDFLARE D1</span></footer>
+      <footer className="footer"><span>凱麥特大陸 · 大陸第一伺服器</span><span>GITHUB PAGES · CLOUDFLARE D1</span></footer>
     </main>
   );
 }
