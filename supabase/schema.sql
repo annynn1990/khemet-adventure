@@ -1,5 +1,5 @@
 -- 凱麥特大陸：單一共同世界 Supabase schema
--- 玩家帳號由 Cloudflare Worker 建立，Supabase Auth 負責密碼驗證與工作階段。
+-- 玩家帳號由 Supabase Auth 原生 signUp 建立。玩家 ID 轉為正規化虛擬 Email，利用 Auth 的唯一性限制。
 create extension if not exists pgcrypto;
 
 create table if not exists public.game_rooms (
@@ -127,15 +127,3 @@ begin
     alter publication supabase_realtime add table public.game_events;
   end if;
 end $$;
-
-
--- Private player ID registry; only trusted server-side registration code can access it.
-create table if not exists public.game_player_accounts (
-  id text primary key check (id ~ '^[a-z0-9_]{3,20}$'),
-  auth_user_id uuid not null unique references auth.users(id) on delete cascade,
-  nickname text not null check (char_length(nickname) between 1 and 24),
-  created_at timestamptz not null default now()
-);
-alter table public.game_player_accounts enable row level security;
-revoke all on public.game_player_accounts from anon, authenticated;
-comment on table public.game_player_accounts is 'Private mapping of unique game player IDs to Supabase Auth users. Access only through trusted server-side code.';

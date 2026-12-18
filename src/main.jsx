@@ -144,24 +144,36 @@ function App() {
     const email = `${id}@players.khemet.invalid`;
     try {
       if (authMode === "register") {
-        const response = await fetch("https://khemet-register-player.annynn1990.workers.dev", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, nickname, password }),
+        const { data, error: registrationError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              player_id: id,
+              nickname,
+            },
+          },
         });
-        const registration = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(registration.error || `註冊服務回應失敗（HTTP ${response.status}）。`);
+        if (registrationError) {
+          const message = (registrationError.message || "").toLowerCase();
+          if (message.includes("already") || message.includes("registered") || message.includes("exists")) {
+            throw new Error("這個玩家 ID 已經有人使用，請換一個 ID。");
+          }
+          throw registrationError;
         }
-        if (!registration.success) {
-          throw new Error(registration.error || "註冊服務沒有確認帳號建立結果。");
+        if (!data.user || !data.session) {
+          throw new Error("Supabase 仍要求電子郵件確認。請先到 Authentication → Sign In / Providers → Email，關閉「Confirm email」，再註冊。虛擬 Email 無法接收驗證信。");
         }
+        setUser(data.user);
+        userRef.current = data.user;
+        setNotice("註冊成功，正在進入共同世界。");
+      } else {
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        if (signInError) throw signInError;
+        setUser(data.user);
+        userRef.current = data.user;
+        setNotice("登入成功，正在進入共同世界。");
       }
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError) throw signInError;
-      setUser(data.user);
-      userRef.current = data.user;
-      setNotice(authMode === "register" ? "註冊成功，正在進入共同世界。" : "登入成功，正在進入共同世界。");
     } catch (e) {
       setError(e.message || (authMode === "register" ? "註冊失敗。" : "登入失敗，請檢查 ID 與密碼。"));
     } finally {
@@ -511,7 +523,7 @@ function App() {
               <button className="btn primary" disabled={authBusy} onClick={submitAuth}>{authBusy ? "處理中…" : authMode === "register" ? "註冊並進入" : "登入並進入"}</button>
               <button className="btn outline" disabled={authBusy} onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setError(""); }}>{authMode === "register" ? "已有帳號？登入" : "建立新帳號"}</button>
             </div>
-            <p className="entry-foot">帳號資料與角色進度儲存在雲端，不使用瀏覽器本機儲存。</p>
+            <p className="entry-foot">帳號資料與角色進度儲存在雲端，不使用瀏覽器本機儲存。玩家 ID 不使用真實 Email；請自行保管密碼，無法透過 Email 找回。</p>
           </section>
         ) : (
           <section className="entry-card">

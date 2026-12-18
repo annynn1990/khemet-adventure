@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Game records live in Supabase Postgres. The only browser-side persistence is
-// a first-party cookie for the Supabase anonymous-auth session; game state is
-// never stored in localStorage or any browser storage.
+// Game records live in Supabase Postgres. Supabase Auth sessions are stored
+// in a first-party cookie; game state is never stored in localStorage or
+// other browser storage.
 const url = import.meta.env.VITE_SUPABASE_URL || "https://mkugbjqstsywihlcjntg.supabase.co";
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_9bxufbT2QWrhwTw38_PG_g_tF8DjmvG";
 
