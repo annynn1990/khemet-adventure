@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { supabase, isConfigured } from "./supabase.js";
+import { api, isConfigured } from "./api.js";
 import "./style.css";
 
 const DICE = [2, 4, 6, 8, 12, 20];
@@ -50,7 +50,7 @@ function diceRoll(sides) {
 }
 
 function App() {
-  const [configured, setConfigured] = useState(isConfigured);
+  const [configured] = useState(isConfigured);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState(null);
   const [joining, setJoining] = useState(false);
@@ -93,256 +93,66 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!configured) {
-      setAuthReady(true);
-      return;
-    }
     let alive = true;
-    (async () => {
-      try {
-        const { data, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        let current = data.session?.user ?? null;
-        if (current?.is_anonymous) {
-          await supabase.auth.signOut();
-          current = null;
-        }
-        if (alive) {
-          setUser(current);
-          userRef.current = current;
-          setAuthReady(true);
-        }
-      } catch (e) {
-        if (alive) {
-          setError(e.message || "無法讀取登入狀態。");
-          setAuthReady(true);
-        }
-      }
-    })();
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      const next = session?.user?.is_anonymous ? null : (session?.user ?? null);
-      setUser(next);
-      userRef.current = next;
-    });
-    return () => {
-      alive = false;
-      listener.subscription.unsubscribe();
-    };
-  }, [configured]);
+    api.me().then(({ user: current }) => {
+      if (!alive) return;
+      setUser(current); userRef.current = current;
+    }).catch(() => {
+      if (!alive) return;
+      setUser(null); userRef.current = null;
+    }).finally(() => { if (alive) setAuthReady(true); });
+    return () => { alive = false; };
+  }, []);
 
   const submitAuth = async () => {
-    if (!supabase || authBusy) return;
+    if (authBusy) return;
     const id = accountId.trim().toLowerCase();
     const password = passwordInput;
     const nickname = nicknameInput.trim();
     if (!/^[a-z0-9_]{3,20}$/.test(id)) return setError("ID 請使用 3–20 個英文字母、數字或底線。");
     if (password.length < 8) return setError("密碼至少需要 8 個字元。");
     if (authMode === "register" && (!nickname || nickname.length > 24)) return setError("請輸入 1–24 個字元的暱稱。");
-    setAuthBusy(true);
-    setError("");
-    setNotice("");
-    // IANA 保留的 example.com 僅作為 Supabase Auth 的內部帳號識別，不用來收信。
-    const email = `${id}@example.com`;
+    setAuthBusy(true); setError(""); setNotice("");
     try {
-      if (authMode === "register") {
-        const { data, error: registrationError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              player_id: id,
-              nickname,
-            },
-          },
-        });
-        if (registrationError) {
-          const message = (registrationError.message || "").toLowerCase();
-          if (message.includes("already") || message.includes("registered") || message.includes("exists")) {
-            throw new Error("這個玩家 ID 已經有人使用，請換一個 ID。");
-          }
-          throw registrationError;
-        }
-        if (!data.user || !data.session) {
-          throw new Error("Supabase 仍要求電子郵件確認。請先到 Authentication → Sign In / Providers → Email，關閉「Confirm email」，再註冊。虛擬 Email 無法接收驗證信。");
-        }
-        setUser(data.user);
-        userRef.current = data.user;
-        setNotice("註冊成功，正在進入共同世界。");
-      } else {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-        if (signInError) throw signInError;
-        setUser(data.user);
-        userRef.current = data.user;
-        setNotice("登入成功，正在進入共同世界。");
-      }
-    } catch (e) {
-      setError(e.message || (authMode === "register" ? "註冊失敗。" : "登入失敗，請檢查 ID 與密碼。"));
-    } finally {
-      setAuthBusy(false);
-    }
+      const current = authMode === "register" ? await api.register(id, nickname, password) : await api.login(id, password);
+      setUser(current); userRef.current = current;
+      setNotice(authMode === "register" ? "註冊成功，正在進入共同世界。" : "登入成功，正在進入共同世界。");
+    } catch (e) { setError(e.message || "登入或註冊失敗。"); }
+    finally { setAuthBusy(false); }
   };
 
-  const refreshRoom = useCallback(async (roomId, selfPlayerId) => {
-    if (!supabase || !roomId) return;
-    const [roomRes, playerRes, eventRes] = await Promise.all([
-      supabase.from("game_rooms").select("*").eq("id", roomId).single(),
-      supabase.from("game_players").select("*").eq("room_id", roomId).order("created_at", { ascending: true }),
-      supabase.from("game_events").select("*").eq("room_id", roomId).order("created_at", { ascending: false }).limit(24),
-    ]);
-    if (roomRes.error) throw roomRes.error;
-    if (playerRes.error) throw playerRes.error;
-    if (eventRes.error) throw eventRes.error;
-    setRoom(roomRes.data);
-    roomRef.current = roomRes.data;
-    setPlayers(playerRes.data || []);
-    const self = (playerRes.data || []).find((p) => p.id === selfPlayerId);
-    if (self) {
-      setPlayer(self);
-      playerRef.current = self;
-    }
-    setEvents(eventRes.data || []);
+  const refreshRoom = useCallback(async () => {
+    const state = await api.state();
+    setRoom(state.room); roomRef.current = state.room;
+    setPlayers(state.players || []); setPlayer(state.player); playerRef.current = state.player;
+    setEvents(state.events || []); setOnlineIds(state.online_ids || []);
   }, []);
 
-  const startRealtime = useCallback(async (roomData, playerData, currentUser) => {
-    if (channelRef.current) {
-      await supabase.removeChannel(channelRef.current);
-      channelRef.current = null;
-    }
-    const channel = supabase.channel(`khemet-room-${roomData.id}`, {
-      config: { presence: { key: playerData.id } },
-    });
-    channel
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_players", filter: `room_id=eq.${roomData.id}` }, () => {
-        refreshRoom(roomData.id, playerData.id).catch((e) => setError(e.message));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_events", filter: `room_id=eq.${roomData.id}` }, () => {
-        refreshRoom(roomData.id, playerData.id).catch((e) => setError(e.message));
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: `id=eq.${roomData.id}` }, () => {
-        refreshRoom(roomData.id, playerData.id).catch((e) => setError(e.message));
-      })
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        const ids = Object.values(state).flat().map((p) => p.player_id).filter(Boolean);
-        setOnlineIds([...new Set(ids)]);
-      })
-      .on("presence", { event: "join" }, () => {
-        const state = channel.presenceState();
-        const ids = Object.values(state).flat().map((p) => p.player_id).filter(Boolean);
-        setOnlineIds([...new Set(ids)]);
-      })
-      .on("presence", { event: "leave" }, () => {
-        const state = channel.presenceState();
-        const ids = Object.values(state).flat().map((p) => p.player_id).filter(Boolean);
-        setOnlineIds([...new Set(ids)]);
-      })
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({
-            player_id: playerData.id,
-            user_id: currentUser.id,
-            display_name: playerData.display_name,
-            joined_at: new Date().toISOString(),
-          });
-        }
-      });
-    channelRef.current = channel;
+  const startRealtime = useCallback(() => {
+    if (channelRef.current) clearInterval(channelRef.current);
+    channelRef.current = setInterval(() => refreshRoom().catch((e) => setError(e.message)), 3000);
   }, [refreshRoom]);
 
-  useEffect(() => () => {
-    if (channelRef.current && supabase) supabase.removeChannel(channelRef.current);
-  }, []);
+  useEffect(() => () => { if (channelRef.current) clearInterval(channelRef.current); }, []);
 
   const addEvent = useCallback(async (message, eventType = "journal", payload = {}) => {
     const currentRoom = roomRef.current;
     const currentPlayer = playerRef.current;
     if (!currentRoom || !currentPlayer) return;
-    const { error: eventError } = await supabase.from("game_events").insert({
-      room_id: currentRoom.id,
-      player_id: currentPlayer.id,
-      event_type: eventType,
-      message,
-      payload,
-    });
-    if (eventError) setError(eventError.message);
+    try { await api.event(message, eventType, payload); } catch (e) { setError(e.message); }
   }, []);
 
   const enterWorld = async () => {
-    if (!supabase || !user || roomRef.current) return;
-    setBusy(true);
-    setError("");
+    if (!user || roomRef.current) return;
+    setBusy(true); setError("");
     try {
-      let roomResult = await supabase.from("game_rooms").select("*").eq("code", "KMT-WORLD").maybeSingle();
-      if (roomResult.error) throw roomResult.error;
-      let roomData = roomResult.data;
-
-      // Create the one permanent world only once. If two visitors arrive at
-      // the same moment, the unique code makes the losing insert re-read it.
-      if (!roomData) {
-        const created = await supabase.from("game_rooms").insert({
-          code: "KMT-WORLD",
-          title: "凱麥特大陸共同世界",
-          host_id: user.id,
-          game_day: 1,
-          time_of_day: "上午行動",
-        }).select("*").single();
-        if (created.error && created.error.code !== "23505") throw created.error;
-        if (created.data) roomData = created.data;
-        else {
-          roomResult = await supabase.from("game_rooms").select("*").eq("code", "KMT-WORLD").single();
-          if (roomResult.error) throw roomResult.error;
-          roomData = roomResult.data;
-        }
-      }
-
-      let playerResult = await supabase.from("game_players")
-        .select("*")
-        .eq("room_id", roomData.id)
-        .eq("owner_id", user.id)
-        .maybeSingle();
-      if (playerResult.error) throw playerResult.error;
-      let playerData = playerResult.data;
-      if (!playerData) {
-        const countResult = await supabase.from("game_players")
-          .select("id", { count: "exact", head: true })
-          .eq("room_id", roomData.id);
-        if (countResult.error) throw countResult.error;
-        const index = countResult.count || 0;
-        const displayName = user.user_metadata?.nickname || user.user_metadata?.player_id || `旅人-${user.id.slice(0, 5).toUpperCase()}`;
-        const createdPlayer = await supabase.from("game_players").insert({
-          room_id: roomData.id,
-          owner_id: user.id,
-          display_name: displayName,
-          role: "player",
-          character: { ...FRESH_CHARACTER, characterName: displayName },
-          map_col: (index % 43) + 1,
-          map_row: (Math.floor(index / 43) % 87) + 1,
-        }).select("*").single();
-        if (createdPlayer.error && createdPlayer.error.code !== "23505") throw createdPlayer.error;
-        if (createdPlayer.data) {
-          playerData = createdPlayer.data;
-          await addInitialEvent(`${displayName} 進入了凱麥特大陸共同世界。`, roomData, playerData);
-        } else {
-          playerResult = await supabase.from("game_players")
-            .select("*").eq("room_id", roomData.id).eq("owner_id", user.id).single();
-          if (playerResult.error) throw playerResult.error;
-          playerData = playerResult.data;
-        }
-      }
-
-      setRoom(roomData);
-      roomRef.current = roomData;
-      setPlayer(playerData);
-      playerRef.current = playerData;
-      setTab("map");
-      await refreshRoom(roomData.id, playerData.id);
-      await startRealtime(roomData, playerData, user);
+      const joined = await api.join();
+      setRoom(joined.room); roomRef.current = joined.room;
+      setPlayer(joined.player); playerRef.current = joined.player;
+      setTab("map"); await refreshRoom(); startRealtime();
       setNotice("已連線至凱麥特大陸共同世界。");
-    } catch (e) {
-      setError(e.message || "連線共同世界失敗。");
-    } finally {
-      setBusy(false);
-    }
+    } catch (e) { setError(e.message || "連線共同世界失敗。"); }
+    finally { setBusy(false); }
   };
 
   useEffect(() => {
@@ -352,26 +162,14 @@ function App() {
     return () => { active = false; };
   }, [authReady, user]);
 
-  async function addInitialEvent(message, roomData, playerData) {
-    await supabase.from("game_events").insert({
-      room_id: roomData.id,
-      player_id: playerData.id,
-      event_type: "join",
-      message,
-      payload: {},
-    });
-  }
+
 
   const saveCharacter = async (nextCharacter, updateFields = {}) => {
     if (!player || !user) return;
     const next = { ...player, ...updateFields, character: nextCharacter };
     setPlayer(next);
     playerRef.current = next;
-    const { error: saveError } = await supabase.from("game_players")
-      .update({ character: nextCharacter, ...updateFields })
-      .eq("id", player.id)
-      .eq("owner_id", user.id);
-    if (saveError) setError(saveError.message);
+    try { const saved = await api.updatePlayer({ character: nextCharacter, ...updateFields }); if (saved.player) { setPlayer(saved.player); playerRef.current = saved.player; } } catch (e) { setError(e.message); }
   };
 
   const changeCharacterField = (field, value, numeric = false) => {
@@ -393,11 +191,7 @@ function App() {
     const col = Number(cell.dataset.col);
     const row = Number(cell.dataset.row);
     if (!Number.isInteger(col) || !Number.isInteger(row)) return;
-    const { error: moveError } = await supabase.from("game_players")
-      .update({ map_col: col, map_row: row })
-      .eq("id", player.id)
-      .eq("owner_id", user.id);
-    if (moveError) return setError(moveError.message);
+    try { await api.updatePlayer({ map_col: col, map_row: row }); } catch (e) { return setError(e.message); }
     await addEvent(`${player.display_name} 移動至地圖座標 ${col}・${row}。`, "move", { col, row });
     setPlayer((old) => old ? { ...old, map_col: col, map_row: row } : old);
   };
@@ -448,10 +242,7 @@ function App() {
     const idx = PERIODS.indexOf(room.time_of_day);
     const nextTime = idx < 0 || idx === PERIODS.length - 1 ? PERIODS[0] : PERIODS[idx + 1];
     const nextDay = idx < 0 || idx === PERIODS.length - 1 ? room.game_day + 1 : room.game_day;
-    const { error: updateError } = await supabase.from("game_rooms")
-      .update({ time_of_day: nextTime, game_day: nextDay })
-      .eq("id", room.id);
-    if (updateError) return setError(updateError.message);
+    try { await api.updateRoom(nextDay, nextTime); } catch (e) { return setError(e.message); }
     await addEvent(`${player.display_name} 推進共同世界時間：第 ${nextDay} 日／${nextTime}。`, "time", { gameDay: nextDay, timeOfDay: nextTime });
     setRoom((old) => old ? { ...old, time_of_day: nextTime, game_day: nextDay } : old);
   };
@@ -504,14 +295,7 @@ function App() {
         <p className="eyebrow">THE LANDS OF KHEMET · ONLINE ROLEPLAY</p>
         <h1>凱麥特大陸</h1>
         <p className="entry-lead">穿越尼羅河與沙海，在共同書寫的古老世界中展開冒險。</p>
-        {!configured ? (
-          <section className="entry-card setup-card">
-            <h2>尚未連接雲端資料庫</h2>
-            <p>這份 Git 專案已包含多人遊戲介面與 Supabase 後端結構。先依 README 建立 Supabase 專案、執行 <code>supabase/schema.sql</code>，再設定兩個 Vite 環境變數，即可開啟房間、同步角色、地圖及冒險紀錄。</p>
-            <div className="setup-code">VITE_SUPABASE_URL<br />VITE_SUPABASE_ANON_KEY</div>
-            <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">開啟 Supabase Dashboard ↗</a>
-          </section>
-        ) : !user ? (
+        {!user ? (
           <section className="entry-card auth-card">
             <h2>{authMode === "register" ? "建立旅人帳號" : "登入凱麥特大陸"}</h2>
             <p>{authMode === "register" ? "註冊後即可保存角色、位置與冒險紀錄，換裝置也能繼續遊玩。" : "使用註冊時設定的 ID 與密碼登入，回到你的共同世界角色。"}</p>
@@ -631,8 +415,7 @@ function App() {
                 <div className="character-title"><label>玩家名稱</label><input defaultValue={player.display_name} key={`${player.id}-playername-${player.display_name}`} onBlur={async (e) => {
                   const name = e.target.value.trim();
                   if (name && name !== player.display_name) {
-                    const { error: e1 } = await supabase.from("game_players").update({ display_name: name }).eq("id", player.id).eq("owner_id", user.id);
-                    if (e1) setError(e1.message); else setPlayer((p) => ({ ...p, display_name: name }));
+                    try { const saved = await api.updatePlayer({ display_name: name }); if (saved.player) { setPlayer(saved.player); playerRef.current = saved.player; } } catch (e1) { setError(e1.message); }
                   }
                 }} /></div>
               </div>
@@ -724,7 +507,7 @@ function App() {
       </div>
 
       {(notice || error) && <div className={`toast ${error ? "error" : ""}`} role="status"><span>{error || notice}</span><button onClick={() => { setNotice(""); setError(""); }}>×</button></div>}
-      <footer className="footer"><span>凱麥特大陸 · 單一共同世界伺服器</span><span>GITHUB PAGES · SUPABASE CLOUD DATA</span></footer>
+      <footer className="footer"><span>凱麥特大陸 · 單一共同世界伺服器</span><span>GITHUB PAGES · CLOUDFLARE D1</span></footer>
     </main>
   );
 }
