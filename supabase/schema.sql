@@ -127,3 +127,15 @@ begin
     alter publication supabase_realtime add table public.game_events;
   end if;
 end $$;
+
+
+-- Private player ID registry; only trusted server-side registration code can access it.
+create table if not exists public.game_player_accounts (
+  id text primary key check (id ~ '^[a-z0-9_]{3,20}$'),
+  auth_user_id uuid not null unique references auth.users(id) on delete cascade,
+  nickname text not null check (char_length(nickname) between 1 and 24),
+  created_at timestamptz not null default now()
+);
+alter table public.game_player_accounts enable row level security;
+revoke all on public.game_player_accounts from anon, authenticated;
+comment on table public.game_player_accounts is 'Private mapping of unique game player IDs to Supabase Auth users. Access only through trusted server-side code.';
