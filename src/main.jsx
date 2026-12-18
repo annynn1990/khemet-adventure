@@ -36,14 +36,19 @@ const FRESH_CHARACTER = {
 };
 
 const RACE_OPTIONS = [
-  { value: "人類", symbol: "♙", epithet: "城邦的行旅者", description: "能在不同城邦、文化與生活方式之間找到自己的道路。" },
-  { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。" },
-  { value: "奧克", symbol: "⚔", epithet: "堅毅的戰士", description: "以堅韌、勇氣與適應嚴酷環境的能力聞名。" }
+  { value: "人類", symbol: "♙", epithet: "城邦的行旅者", description: "能在不同城邦、文化與生活方式之間找到自己的道路。", attributes: { strength: 2, dexterity: 1, intelligence: 3, charisma: 3 } },
+  { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。", attributes: { strength: 1, dexterity: 3, intelligence: 3, charisma: 2 } },
+  { value: "奧克", symbol: "⚔", epithet: "堅毅的戰士", description: "以堅韌、勇氣與適應嚴酷環境的能力聞名。", attributes: { strength: 5, dexterity: 2, intelligence: 1, charisma: 1 } }
 ];
+function applyRaceAttributes(character) {
+  const race = RACE_OPTIONS.find((option) => option.value === character?.race);
+  if (!race || Number(character.raceAttributesVersion || 0) >= 1) return character;
+  return { ...character, ...race.attributes, raceAttributesVersion: 1 };
+}
 const ATTRIBUTE_CARDS = [
   ["strength", "力量", "strengthBonus", "⚒"],
   ["dexterity", "敏捷", "dexterityBonus", "➶"],
-  ["intelligence", "智力", "intelligenceBonus", "✧"],
+  ["intelligence", "智識", "intelligenceBonus", "✧"],
   ["charisma", "魅力", "charismaBonus", "❖"]
 ];
 const GEAR_ICONS = { mainWeapon: "⚔", offWeapon: "🗡", shield: "🛡", head: "⛑", body: "♜", mount: "♞" };
@@ -139,10 +144,26 @@ function App() {
     finally { setAuthBusy(false); }
   };
 
+  const raceMigrationAttemptedRef = useRef(false);
   const refreshRoom = useCallback(async () => {
     const state = await api.state();
+    let ownPlayerState = state.player;
+    if (!raceMigrationAttemptedRef.current && ownPlayerState?.character) {
+      const migratedCharacter = applyRaceAttributes(ownPlayerState.character);
+      if (migratedCharacter !== ownPlayerState.character) {
+        raceMigrationAttemptedRef.current = true;
+        try {
+          const saved = await api.updatePlayer({ character: migratedCharacter });
+          ownPlayerState = saved.player || { ...ownPlayerState, character: migratedCharacter };
+        } catch (e) {
+          ownPlayerState = { ...ownPlayerState, character: migratedCharacter };
+          setError("種族屬性已載入畫面，但雲端同步失敗：" + (e.message || "未知錯誤"));
+        }
+      }
+    }
     setRoom(state.room); roomRef.current = state.room;
-    setPlayers(state.players || []); setPlayer(state.player); playerRef.current = state.player;
+    setPlayers((state.players || []).map((item) => item.id === ownPlayerState?.id ? ownPlayerState : item));
+    setPlayer(ownPlayerState); playerRef.current = ownPlayerState;
     setEvents(state.events || []); setOnlineIds(state.online_ids || []);
   }, []);
 
@@ -215,6 +236,8 @@ function App() {
         ...oldCharacter,
         characterName: name,
         race: selectedRace,
+        ...(RACE_OPTIONS.find((option) => option.value === selectedRace)?.attributes || RACE_OPTIONS[0].attributes),
+        raceAttributesVersion: 1,
         equipment: { ...FRESH_CHARACTER.equipment, ...(oldCharacter.equipment || {}) },
         inventory: Array.isArray(oldCharacter.inventory) ? oldCharacter.inventory : []
       };
@@ -393,6 +416,12 @@ function App() {
                 <span className="race-choice-name">{race.value}</span>
                 <span className="race-choice-epithet">{race.epithet}</span>
                 <span className="race-choice-description">{race.description}</span>
+                <span style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "5px 8px", width: "100%", marginTop: "10px", padding: "8px", border: "1px solid #d6c8a7", borderRadius: "7px", background: "#5b4b2b0b", fontSize: "10px", color: "#65553a" }}>
+                  <span>力量　<b>{race.attributes.strength}</b></span>
+                  <span>敏捷　<b>{race.attributes.dexterity}</b></span>
+                  <span>智識　<b>{race.attributes.intelligence}</b></span>
+                  <span>魅力　<b>{race.attributes.charisma}</b></span>
+                </span>
                 <span className="race-choice-mark">{selectedRace === race.value ? "✓ 已選擇" : "選擇此族裔"}</span>
               </button>
             ))}
@@ -401,7 +430,7 @@ function App() {
           <label className="creation-name-field">你的角色名稱
             <input defaultValue={player.character?.characterName || player.display_name} onChange={(e) => setCharacterNameInput(e.target.value)} maxLength={24} placeholder="輸入冒險者名稱" />
           </label>
-          <p className="creation-note">種族選擇會記錄在角色資料中。目前不擅自設定種族屬性加成，避免改動原始遊戲規則；力量、敏捷、智力與魅力依角色數值顯示。</p>
+          <p className="creation-note">種族會決定角色的四項基礎屬性，建立後將保存至雲端角色檔案。</p>
           {error && <p className="error-msg">{error}</p>}
           <button className="btn primary creation-submit" disabled={busy} onClick={createCharacter}>{busy ? "正在建立角色…" : "確認族裔並進入大陸"}</button>
         </section>
@@ -524,7 +553,7 @@ function App() {
                 <div className="resource-card"><span>行動恢復</span><strong>{c.actionRestore ?? 1}</strong><small>消耗行動恢復</small></div>
                 <div className="resource-card"><span>大行動移動</span><strong>{c.bigActionMove ?? 1}</strong><small>移動格數</small></div>
               </div>
-              <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>角色數值</small></div>
+              <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>種族基礎值 · {c.race}</small></div>
               <div className="rpg-attribute-grid">
                 {ATTRIBUTE_CARDS.map(([field, label, bonus, symbol]) => (
                   <div className="attribute-card" key={field}>
