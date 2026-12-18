@@ -98,8 +98,8 @@ const MAP_TERRAIN_BY_CODE = {
   "E": { id: "special", label: "特殊標記／邊界" }
 };
 const MAP_TERRAIN_FALLBACK = { id: "unknown", label: "未分類地塊" };
-const MAP_VIEW_CELLS = 17;
-const MAP_TILE_SIZE = 28;
+const MAP_VIEW_CELLS = 23;
+const MAP_TILE_SIZE = 32;
 const MAP_CAMERA_STEP = 3
 const PIXEL_SPRITE_COLORS = PIXEL_COLORS;
 function drawPixelSprite(ctx, x, y, pattern, colors, pixel = 4) {

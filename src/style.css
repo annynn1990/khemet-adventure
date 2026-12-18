@@ -497,3 +497,78 @@ button:focus-visible,input:focus-visible{outline:2px solid #4c92a4;outline-offse
  .wow-equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .wow-backpack-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+
+/* MMORPG first: enlarge the world stage and compress surrounding utility panels. */
+@media (min-width:761px){
+ .app{width:100%;max-width:none;padding:4px 8px 54px}
+ .topbar{height:36px;min-height:36px;padding-bottom:3px}
+ .brand-symbol{width:28px;height:28px;font-size:17px}
+ .brand strong{font-size:15px}
+ .top-actions{gap:6px;font-size:8px}
+ .top-actions .btn{min-height:24px;padding:3px 7px;font-size:8px}
+ .room-code{padding:4px 6px;font-size:7px}
+ .page-heading{min-height:38px;padding:2px 2px 4px}
+ .page-heading h1{font-size:clamp(15px,1.35vw,20px)}
+ .page-heading p:not(.eyebrow){display:none}
+ .session-stamp{min-width:112px;padding:2px 6px}
+ .session-stamp span{font-size:6px}
+ .session-stamp strong{font-size:15px}
+ .workspace{grid-template-columns:minmax(0,1fr) 158px;gap:6px}
+ .side-column{gap:4px;padding:0 1px 2px}
+ .side-column>.panel{padding:5px;border-radius:5px}
+ .side-column .panel-head{min-height:20px;margin-bottom:3px;padding-bottom:2px}
+ .side-column .panel-head h2{font-size:12px}
+ .map-panel{padding:6px;border-radius:6px}
+ .map-panel>.panel-head{min-height:24px;margin-bottom:2px;padding-bottom:2px}
+ .map-panel>.panel-head h2{font-size:14px}
+ .map-controls{margin-bottom:2px;font-size:7px}
+ .map-wrap{gap:8px;padding:5px}
+ .map-canvas-wrap{width:min(100%,88vh,1020px);max-width:1020px;border-width:4px}
+ .map-explorer-controls{flex-basis:102px;width:102px;gap:4px;padding:5px}
+ .map-dpad{grid-template-columns:repeat(3,28px);grid-template-rows:repeat(3,27px);gap:3px}
+ .map-dpad button{width:28px;height:27px;font-size:13px}
+ .map-dpad-title,.map-dpad-hint{font-size:6px}
+ .map-target-card{gap:2px;padding:4px 3px}
+ .map-target-card>span,.map-target-card>small{font-size:6px}
+ .map-target-card>strong{font-size:11px}
+ .map-daily-state{margin-top:0;padding:2px 1px;font-size:6px}
+ .map-move-confirm{min-height:26px;padding:3px 2px;font-size:8px}
+ .map-help{display:none}
+ .terrain-legend-panel{margin-top:2px;padding:0;border:0;background:transparent;box-shadow:none}
+ .terrain-legend-heading,.map-legend,.settlement-legend,.named-map-features{display:none}
+ .map-place-index{margin:0;padding:2px 5px}
+ .map-place-index summary{font-size:7px}
+ .map-place-index-grid button{min-height:27px;padding:2px}
+ .map-place-index-grid button>b{width:20px;height:20px}
+ .map-terrain-inspector,.map-location-inspector{margin-top:2px;padding:3px 5px}
+ .world-clock-top span,.world-clock-top strong{font-size:6px}
+ .world-time-periods{gap:2px;margin:2px 0}
+ .world-time-periods>div{padding:2px 1px;font-size:6px}
+ .world-clock-bottom strong{font-size:14px}
+ .world-clock-bottom span{font-size:6px}
+ .world-rest-button{min-height:22px;margin-top:2px;font-size:7px}
+ .party-list .party-row{gap:4px;padding:3px 0}
+ .party-avatar{width:23px;height:23px}
+ .party-avatar .pixel-art{width:20px;height:20px}
+ .party-meta strong,.party-meta span,.status{font-size:6px}
+ .event-list{max-height:112px}
+ .event-row{gap:4px;padding:3px 0}
+ .event-row>span,.event-row p{font-size:6px}
+ .game-hotbar{bottom:0;padding:4px 6px max(4px,env(safe-area-inset-bottom))}
+ .game-hotbar-button{min-height:36px}
+ .game-hotbar-button>span{height:23px}
+ .game-hotbar-button .pixel-art{width:22px;height:22px}
+ .game-hotbar.expanded{width:min(620px,calc(100vw - 18px))}
+}
+@media(max-width:1050px) and (min-width:761px){
+ .workspace{grid-template-columns:minmax(0,1fr) 145px;gap:5px}
+ .map-canvas-wrap{width:min(100%,85vh,760px);max-width:760px}
+ .map-explorer-controls{flex-basis:94px;width:94px;padding:4px}
+ .map-dpad{grid-template-columns:repeat(3,25px);grid-template-rows:repeat(3,24px)}
+ .map-dpad button{width:25px;height:24px}
+}
+@media(max-width:760px){
+ .map-canvas-wrap{width:min(100%,calc(100vw - 24px),620px);max-width:620px}
+ .map-explorer-controls{width:100%;max-width:none}
+}
