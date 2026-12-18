@@ -581,82 +581,28 @@ function App() {
                 <div><span className="section-index">03 / CHARACTER PROFILE</span><h2>冒險者檔案</h2></div>
                 <span className="badge">角色資料</span>
               </div>
-              <div className="character-banner">
-                <div className={"character-portrait race-" + (c.race === "森人" ? "forest" : c.race === "奧克" ? "orc" : "human")}>
-                  <span>{c.race === "森人" ? "❧" : c.race === "奧克" ? "⚔" : "𓃭"}</span><small>{c.race || "旅人"}</small>
-                </div>
-                <div className="character-identity">
-                  <span className="character-kicker">ADVENTURER PROFILE</span>
-                  <h3>{myCharacterName}</h3>
-                  <div className="identity-tags"><span>{c.race || "未選種族"}</span><span>{c.gender || "性別未記錄"}</span><span>{c.age ? c.age + " 歲" : "年齡未記錄"}</span></div>
-                  <p>玩家：{player.display_name}{c.culture ? "　·　文化：" + c.culture : ""}</p>
-                </div>
-                <div className="level-medallion"><small>LEVEL</small><strong>{c.level || 1}</strong><span>LV</span></div>
-              </div>
-              <div className="experience-bar">
-                <div><span>經驗值</span><strong>{Number(c.experience || 0).toLocaleString("zh-TW")} EXP</strong></div>
-                <div className="experience-track"><i style={{ width: (Math.max(0, Number(c.experience || 0)) % 100) + "%" }} /></div>
-              </div>
-              <div className="rpg-resource-grid">
-                <div className="resource-card health-resource">
-                  <div><span>生命值 HP</span><strong>{c.currentHP ?? c.hpMax ?? 2}<small> / {c.hpMax ?? 2}</small></strong></div>
-                  <div className="hp-track"><i style={{ width: Math.max(0, Math.min(100, ((c.currentHP ?? 0) / (c.hpMax || 2)) * 100)) + "%" }} /></div>
-                  <div className="resource-actions"><button className="btn small outline" onClick={() => changeHP(-1)}>− 1</button><button className="btn small outline" onClick={() => changeHP(1)}>＋ 1</button></div>
-                </div>
-                <div className="resource-card"><span>防禦 DEF</span><strong>{c.defense ?? 0}</strong><small>防護能力</small></div>
-                <div className="resource-card"><span>行動恢復</span><strong>{c.actionRestore ?? 1}</strong><small>消耗行動恢復</small></div>
-                <div className="resource-card"><span>大行動移動</span><strong>{c.bigActionMove ?? 1}</strong><small>移動格數</small></div>
-              </div>
-              <div className="character-core-grid">
-                <section className="character-stat-box">
-                  <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>{c.race}基礎</small></div>
-                  <div className="rpg-attribute-grid">
-                    {ATTRIBUTE_CARDS.map(([field, label, bonus, symbol]) => (
-                      <div className="attribute-card" key={field}>
-                        <span className="attribute-symbol">{symbol}</span><div className="attribute-label">{label}</div>
-                        <strong className="attribute-value">{c[field] ?? 1}</strong>
-                        <span className="attribute-bonus">鑑定加成　{Number(c[bonus] || 0) >= 0 ? "+" : ""}{c[bonus] || 0}</span>
-                      </div>
-                    ))}
+              <div className="wow-sheet-grid">
+                <aside className="wow-sheet-left">
+                  <div className="wow-identity">
+                    <div className={"character-portrait race-" + (c.race === "森人" ? "forest" : c.race === "奧克" ? "orc" : "human")}><span>{c.race === "森人" ? "❧" : c.race === "奧克" ? "⚔" : "𓃭"}</span><small>{c.race || "旅人"}</small></div>
+                    <div className="wow-identity-text"><strong>{myCharacterName}</strong><span>{c.race || "未選種族"} · {c.gender || "性別未記錄"} · {c.age ? c.age + " 歲" : "年齡未記錄"}</span><small>玩家：{player.display_name}{c.culture ? " · " + c.culture : ""}</small></div>
+                    <div className="wow-level"><small>LV</small><b>{c.level || 1}</b></div>
                   </div>
-                </section>
-                <section className="character-gear-box">
-                  <div className="rpg-section-heading"><span>EQUIPMENT</span><strong>穿戴裝備</strong><small>點選背包物品穿戴</small></div>
-                  <div className="equipment-3d-grid">
-                    {slotLabels.map(([slot, label]) => (
-                      <div className="gear-slot" key={slot}>
-                        <span className="gear-slot-label">{label}</span><span className="gear-slot-icon">{GEAR_ICONS[slot]}</span>
-                        <strong>{c.equipment?.[slot] || "空槽"}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-              <div className="rpg-section-heading"><span>INVENTORY</span><strong>冒險者背包</strong><small>{(c.inventory || []).length} / 10 格</small></div>
-              <div className="backpack-frame">
-                <div className="backpack-header"><span>▦　物品收納格</span><span>點選物品即可裝備</span></div>
-                <div className="backpack-grid">
-                  {Array.from({ length: 10 }, (_, index) => {
-                    const item = (c.inventory || [])[index];
-                    return item ? (
-                      <button type="button" className="bag-slot filled" key={index} onClick={() => equipItem(index)} title={"裝備 " + (item.name || item)}>
-                        <span className="bag-slot-number">{String(index + 1).padStart(2, "0")}</span>
-                        <span className="bag-item-symbol">{itemSymbol(item.category)}</span><strong>{item.name || item}</strong>
-                        <small>{item.category || "物品"}</small><em>裝備</em>
-                      </button>
-                    ) : (
-                      <div className="bag-slot empty-slot" key={index}><span className="bag-slot-number">{String(index + 1).padStart(2, "0")}</span><span className="empty-slot-mark">＋</span><small>空格</small></div>
-                    );
-                  })}
+                  <div className="wow-exp"><span>經驗值</span><strong>{Number(c.experience || 0).toLocaleString("zh-TW")} EXP</strong><i><b style={{width:(Math.max(0,Number(c.experience||0))%100)+"%"}} /></i></div>
+                  <section className="wow-equipment-panel"><div className="wow-panel-title"><b>裝備欄</b><span>EQUIPMENT</span></div><div className="wow-equipment-grid">{slotLabels.map(([slot,label])=><div className="wow-gear-slot" key={slot} title={c.equipment?.[slot]||label}><span className="wow-gear-icon">{GEAR_ICONS[slot]}</span><span className="wow-gear-name">{c.equipment?.[slot]||label}</span></div>)}</div></section>
+                  <div className="wow-wallet"><span>◈</span><small>銀幣</small><b>{Number(c.silver||0).toLocaleString("zh-TW")}</b></div>
+                </aside>
+                <div className="wow-sheet-right">
+                  <section className="wow-vitals"><div className="wow-panel-title"><b>戰鬥狀態</b><span>VITALS</span></div><div className="wow-vitals-grid">
+                    <div className="wow-vital hp"><div><span>生命 HP</span><b>{c.currentHP??c.hpMax??2}<small>/{c.hpMax??2}</small></b></div><i><b style={{width:Math.max(0,Math.min(100,((c.currentHP??0)/(c.hpMax||2))*100))+"%"}} /></i><div className="wow-hp-actions"><button onClick={()=>changeHP(-1)}>−</button><button onClick={()=>changeHP(1)}>＋</button></div></div>
+                    <div className="wow-vital"><span>防禦 DEF</span><b>{c.defense??0}</b></div><div className="wow-vital"><span>行動恢復</span><b>{c.actionRestore??1}</b></div><div className="wow-vital"><span>大行動移動</span><b>{c.bigActionMove??1}</b></div>
+                  </div></section>
+                  <section className="wow-attributes-panel"><div className="wow-panel-title"><b>基本屬性</b><span>{c.race||"角色"} · ATTRIBUTES</span></div><div className="wow-attributes-grid">{ATTRIBUTE_CARDS.map(([field,label,bonus,symbol])=><div className="wow-attribute" key={field}><span>{symbol} {label}</span><b>{c[field]??1}</b><small>鑑定 {Number(c[bonus]||0)>=0?"+":""}{c[bonus]||0}</small></div>)}</div></section>
+                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/10</span></div><div className="wow-backpack-grid">{Array.from({length:10},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>equipItem(index)} title={"裝備 "+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong>{itemSymbol(item.category)}</strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div></section>
+                  <div className="wow-lore-grid"><div><span>NPC RELATIONS</span><b>NPC 關係</b><p>{c.npcRelations||"尚無紀錄"}</p></div><div><span>COMPANIONS</span><b>隨行同伴</b><p>{c.companionNpcs||"目前沒有"}</p></div></div>
+                  <p className="wow-readonly-note">角色資料同步於雲端 · 點選背包物品即可裝備</p>
                 </div>
-              </div>
-              <div className="wallet-display"><span className="wallet-coin">◈</span><div><small>持有貨幣</small><strong>{Number(c.silver || 0).toLocaleString("zh-TW")} <small>銀幣</small></strong></div></div>
-              <div className="rpg-lore-grid">
-                <div className="lore-card"><span>NPC RELATIONS</span><strong>與 NPC 的關係</strong><p>{c.npcRelations || "尚無關係紀錄。"}</p></div>
-                <div className="lore-card"><span>COMPANIONS</span><strong>隨行同伴</strong><p>{c.companionNpcs || "目前沒有隨行 NPC。"}</p></div>
-              </div>
-              <p className="character-readonly-note">角色數值以遊戲資料為準；此檔案為狀態面板，不能直接在欄位中任意改寫數值。</p>
-            </section>
+              </div>            </section>
           )}
 
           {tab === "market" && (
