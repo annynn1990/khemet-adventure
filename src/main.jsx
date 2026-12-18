@@ -29,6 +29,7 @@ const FRESH_CHARACTER = {
   charismaBonus: 0,
   equipment: { mainWeapon: "", offWeapon: "", shield: "", head: "", body: "", mount: "" },
   inventory: [],
+  inventoryCapacity: 16,
   silver: 0,
   npcRelations: "",
   companionNpcs: "",
@@ -40,10 +41,28 @@ const RACE_OPTIONS = [
   { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。", attributes: { strength: 1, dexterity: 3, intelligence: 2, charisma: 3 } },
   { value: "奧克", symbol: "⚔", epithet: "堅毅的戰士", description: "以堅韌、勇氣與適應嚴酷環境的能力聞名。", attributes: { strength: 5, dexterity: 2, intelligence: 1, charisma: 1 } }
 ];
-function applyRaceAttributes(character) {
-  const race = RACE_OPTIONS.find((option) => option.value === character?.race);
-  if (!race || Number(character.raceAttributesVersion || 0) >= 2) return character;
-  return { ...character, ...race.attributes, raceAttributesVersion: 2 };
+function getInventoryCapacity(character) {
+  const capacity = Number(character?.inventoryCapacity);
+  return Number.isInteger(capacity) && capacity >= 16 ? capacity : 16;
+}
+function applyCharacterDefaults(character) {
+  if (!character || typeof character !== "object") return character;
+  const next = { ...character };
+  let changed = false;
+  const race = RACE_OPTIONS.find((option) => option.value === character.race);
+  if (race && Number(character.raceAttributesVersion || 0) < 2) {
+    Object.assign(next, race.attributes, { raceAttributesVersion: 2 });
+    changed = true;
+  }
+  if (!Number.isInteger(Number(character.inventoryCapacity)) || Number(character.inventoryCapacity) < 16) {
+    next.inventoryCapacity = 16;
+    changed = true;
+  }
+  return changed ? next : character;
+}
+function isBagExpansionItem(item) {
+  const effectType = item?.effect?.type || item?.effect_type || "";
+  return effectType === "expand_inventory" || String(item?.category || "").includes("背包擴充");
 }
 const ATTRIBUTE_CARDS = [
   ["strength", "力量", "strengthBonus", "⚒"],
@@ -223,21 +242,23 @@ function App() {
     finally { setAuthBusy(false); }
   };
 
-  const raceMigrationAttemptedRef = useRef(false);
+  const characterMigrationAttemptedRef = useRef(false);
   const refreshRoom = useCallback(async () => {
     const state = await api.state();
     let ownPlayerState = state.player;
-    if (!raceMigrationAttemptedRef.current && ownPlayerState?.character) {
-      const migratedCharacter = applyRaceAttributes(ownPlayerState.character);
+    if (!characterMigrationAttemptedRef.current && ownPlayerState?.character) {
+      const migratedCharacter = applyCharacterDefaults(ownPlayerState.character);
       if (migratedCharacter !== ownPlayerState.character) {
-        raceMigrationAttemptedRef.current = true;
+        characterMigrationAttemptedRef.current = true;
         try {
           const saved = await api.updatePlayer({ character: migratedCharacter });
           ownPlayerState = saved.player || { ...ownPlayerState, character: migratedCharacter };
         } catch (e) {
           ownPlayerState = { ...ownPlayerState, character: migratedCharacter };
-          setError("種族屬性已載入畫面，但雲端同步失敗：" + (e.message || "未知錯誤"));
+          setError("角色資料預設值已載入畫面，但雲端同步失敗：" + (e.message || "未知錯誤"));
         }
+      } else {
+        characterMigrationAttemptedRef.current = true;
       }
     }
     setRoom(state.room); roomRef.current = state.room;
@@ -316,9 +337,10 @@ function App() {
         characterName: name,
         race: selectedRace,
         ...(RACE_OPTIONS.find((option) => option.value === selectedRace)?.attributes || RACE_OPTIONS[0].attributes),
-        raceAttributesVersion: 1,
+        raceAttributesVersion: 2,
         equipment: { ...FRESH_CHARACTER.equipment, ...(oldCharacter.equipment || {}) },
-        inventory: Array.isArray(oldCharacter.inventory) ? oldCharacter.inventory : []
+        inventory: Array.isArray(oldCharacter.inventory) ? oldCharacter.inventory : [],
+        inventoryCapacity: getInventoryCapacity(oldCharacter)
       };
       const saved = await api.updatePlayer({ character: nextCharacter });
       const nextPlayer = saved.player || { ...player, character: nextCharacter };
@@ -361,8 +383,16 @@ function App() {
   const buyItem = async (item) => {
     const c = player?.character || FRESH_CHARACTER;
     if ((c.silver || 0) < Number(item.price || 0)) return setError("銀幣不足。");
-    if ((c.inventory || []).length >= 10) return setError("背包已滿（原角色卡只有 10 格）。");
-    const next = { ...c, silver: Number(c.silver || 0) - Number(item.price || 0), inventory: [...(c.inventory || []), { code: item.code, name: item.name, category: item.category, value: item.value }] };
+    const capacity = getInventoryCapacity(c);
+    if ((c.inventory || []).length >= capacity) return setError(`背包已滿（目前容量 ${capacity} 格）。`);
+    const storedItem = {
+      code: item.code, name: item.name, category: item.category, value: item.value,
+      ...(item.effect ? { effect: item.effect } : {}),
+      ...(item.effect_type ? { effect_type: item.effect_type } : {}),
+      ...(item.capacityIncrease !== undefined ? { capacityIncrease: item.capacityIncrease } : {}),
+      ...(item.slots !== undefined ? { slots: item.slots } : {})
+    };
+    const next = { ...c, inventoryCapacity: capacity, silver: Number(c.silver || 0) - Number(item.price || 0), inventory: [...(c.inventory || []), storedItem] };
     await saveCharacter(next);
     await addEvent(`${player.display_name} 購買了${item.name}，花費 ${item.price} 銀幣。`, "purchase", { item: item.name, price: item.price });
     setNotice(`已購買：${item.name}`);
@@ -383,12 +413,30 @@ function App() {
     const nextInventory = c.inventory.filter((_, i) => i !== index);
     const previousName = c.equipment?.[slot];
     if (previousName && previousName !== item.name) {
-      if (nextInventory.length >= 10) return setError("背包已滿，請先空出一格再替換裝備。");
+      if (nextInventory.length >= getInventoryCapacity(c)) return setError("背包已滿，請先空出一格再替換裝備。");
       const categoryBySlot = { mainWeapon: "近戰武器", offWeapon: "近戰武器", shield: "盾牌", head: "頭盔", body: "鎧甲", mount: "坐騎" };
       nextInventory.push({ name: previousName, category: categoryBySlot[slot] || "雜項" });
     }
     await saveCharacter({ ...c, equipment: nextEquipment, inventory: nextInventory });
     await addEvent(`${player.display_name} 裝備了${item.name}。`, "equipment", { item: item.name, slot });
+  };
+
+  const useInventoryItem = async (index) => {
+    const c = player?.character || FRESH_CHARACTER;
+    const item = c.inventory?.[index];
+    if (!item) return;
+    if (isBagExpansionItem(item)) {
+      const increase = Number(item.capacityIncrease ?? item.effect?.slots ?? item.slots ?? 0);
+      if (!Number.isInteger(increase) || increase <= 0) return setError("這件背包擴充道具尚未設定增加格數。");
+      const oldCapacity = getInventoryCapacity(c);
+      const nextCapacity = oldCapacity + increase;
+      const nextInventory = c.inventory.filter((_, i) => i !== index);
+      await saveCharacter({ ...c, inventoryCapacity: nextCapacity, inventory: nextInventory });
+      await addEvent(`${player.display_name} 使用了${item.name}，背包容量增加 ${increase} 格（${nextCapacity} 格）。`, "inventory_upgrade", { item: item.name, increase, capacity: nextCapacity });
+      setNotice(`背包擴充成功：${oldCapacity} → ${nextCapacity} 格。`);
+      return;
+    }
+    await equipItem(index);
   };
 
   const advanceAction = async () => {
@@ -644,7 +692,7 @@ function App() {
                     <div className="wow-vital"><span>防禦 DEF</span><b>{c.defense??0}</b></div><div className="wow-vital"><span>行動恢復</span><b>{c.actionRestore??1}</b></div><div className="wow-vital"><span>大行動移動</span><b>{c.bigActionMove??1}</b></div>
                   </div></section>
                   <section className="wow-attributes-panel"><div className="wow-panel-title"><b>基本屬性</b><span>{c.race||"角色"} · ATTRIBUTES</span></div><div className="wow-attributes-grid">{ATTRIBUTE_CARDS.map(([field,label,bonus,symbol])=><div className="wow-attribute" key={field}><span>{symbol} {label}</span><b>{c[field]??1}</b><small>鑑定 {Number(c[bonus]||0)>=0?"+":""}{c[bonus]||0}</small></div>)}</div></section>
-                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/10</span></div><div className="wow-backpack-grid">{Array.from({length:10},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>equipItem(index)} title={"裝備 "+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong>{itemSymbol(item.category)}</strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div></section>
+                  <section className="wow-backpack-panel"><div className="wow-panel-title"><b>背包</b><span>INVENTORY · {(c.inventory||[]).length}/{getInventoryCapacity(c)}</span></div><div className="wow-backpack-grid">{Array.from({length:getInventoryCapacity(c)},(_,index)=>{const item=(c.inventory||[])[index];return item?<button type="button" className="wow-bag-slot filled" key={index} onClick={()=>useInventoryItem(index)} title={(isBagExpansionItem(item)?"使用 ":"裝備 ")+(item.name||item)}><small>{String(index+1).padStart(2,"0")}</small><strong>{itemSymbol(item.category)}</strong><span>{item.name||item}</span></button>:<div className="wow-bag-slot empty" key={index}><small>{String(index+1).padStart(2,"0")}</small><span>＋</span></div>;})}</div><p className="wow-bag-hint">點選物品使用／裝備 · 背包擴充道具可增加格數</p></section>
                   <div className="wow-lore-grid"><div><span>NPC RELATIONS</span><b>NPC 關係</b><p>{c.npcRelations||"尚無紀錄"}</p></div><div><span>COMPANIONS</span><b>隨行同伴</b><p>{c.companionNpcs||"目前沒有"}</p></div></div>
                   <p className="wow-readonly-note">角色資料同步於雲端 · 點選背包物品即可裝備</p>
                 </div>

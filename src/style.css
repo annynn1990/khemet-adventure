@@ -353,3 +353,18 @@
 .pixel-map-canvas{display:block;max-width:none;cursor:crosshair;image-rendering:pixelated;outline:1px solid #89744d;box-shadow:inset 0 2px 4px rgba(24,30,28,.35),0 3px 0 rgba(68,54,32,.55),0 6px 10px rgba(39,35,25,.2)}
 .map-wrap{contain:content;overscroll-behavior:contain}
 .map-marker{pointer-events:none;z-index:2}
+
+
+/* Compact WoW-style inventory slots: 16 base slots, capacity grows with character data */
+.wow-backpack-panel{padding:7px}
+.wow-backpack-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.wow-bag-slot{aspect-ratio:1/1;min-height:0;padding:2px;border-radius:4px;box-shadow:inset 0 1px #fff,0 1px 2px #51442c20}
+.wow-bag-slot>small{top:2px;left:3px;font-size:6px}
+.wow-bag-slot>strong{font-size:20px;line-height:1}
+.wow-bag-slot>span{display:none}
+.wow-bag-slot.empty>span{display:block;font-size:14px}
+.wow-bag-hint{margin:6px 1px 0;font-size:7px;color:#928264}
+@media(max-width:760px){
+  .wow-backpack-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .wow-bag-slot{min-height:48px}
+}
