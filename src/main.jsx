@@ -36,14 +36,14 @@ const FRESH_CHARACTER = {
 };
 
 const RACE_OPTIONS = [
-  { value: "人類", symbol: "♙", epithet: "城邦的行旅者", description: "能在不同城邦、文化與生活方式之間找到自己的道路。", attributes: { strength: 2, dexterity: 1, intelligence: 3, charisma: 3 } },
-  { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。", attributes: { strength: 1, dexterity: 3, intelligence: 3, charisma: 2 } },
+  { value: "人類", symbol: "♙", epithet: "城邦的行旅者", description: "能在不同城邦、文化與生活方式之間找到自己的道路。", attributes: { strength: 2, dexterity: 2, intelligence: 3, charisma: 2 } },
+  { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。", attributes: { strength: 1, dexterity: 3, intelligence: 2, charisma: 3 } },
   { value: "奧克", symbol: "⚔", epithet: "堅毅的戰士", description: "以堅韌、勇氣與適應嚴酷環境的能力聞名。", attributes: { strength: 5, dexterity: 2, intelligence: 1, charisma: 1 } }
 ];
 function applyRaceAttributes(character) {
   const race = RACE_OPTIONS.find((option) => option.value === character?.race);
-  if (!race || Number(character.raceAttributesVersion || 0) >= 1) return character;
-  return { ...character, ...race.attributes, raceAttributesVersion: 1 };
+  if (!race || Number(character.raceAttributesVersion || 0) >= 2) return character;
+  return { ...character, ...race.attributes, raceAttributesVersion: 2 };
 }
 const ATTRIBUTE_CARDS = [
   ["strength", "力量", "strengthBonus", "⚒"],
