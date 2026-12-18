@@ -25,7 +25,9 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) clearToken();
-    throw new Error(data.error || "雲端服務暫時無法使用。");
+    const message = data.error || "雲端服務暫時無法使用。";
+    const detail = typeof data.detail === "string" && data.detail.trim() ? data.detail.trim() : "";
+    throw new Error(detail ? message + "（診斷：" + detail + "）" : message);
   }
   return data;
 }
