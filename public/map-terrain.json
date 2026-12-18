@@ -1,0 +1,93 @@
+{
+  "source": "source/凱麥特大陸.xlsx｜主地圖第 88–100 列與地圖註記",
+  "natural_terrain": [
+    {
+      "id": "sea",
+      "name": "海域／大綠海",
+      "symbols": [
+        "1"
+      ],
+      "color": "#1c4587"
+    },
+    {
+      "id": "river",
+      "name": "河川／水道",
+      "symbols": [
+        "4"
+      ],
+      "color": "#4a86e8"
+    },
+    {
+      "id": "grassland",
+      "name": "草原",
+      "symbols": [
+        "0",
+        "6",
+        "7",
+        "9",
+        "B"
+      ],
+      "color": "#6aa84f"
+    },
+    {
+      "id": "woodland",
+      "name": "林地",
+      "symbols": [
+        "2",
+        "3"
+      ],
+      "color": "#274e13"
+    },
+    {
+      "id": "desert",
+      "name": "沙漠",
+      "symbols": [
+        "D"
+      ],
+      "color": "#fff2cc"
+    },
+    {
+      "id": "mountain",
+      "name": "山地",
+      "symbols": [
+        "5",
+        "A"
+      ],
+      "color": "#666666"
+    },
+    {
+      "id": "polar",
+      "name": "極地",
+      "symbols": [
+        ".",
+        "8"
+      ],
+      "color": "#cfe2f3"
+    }
+  ],
+  "special_symbols": [
+    {
+      "symbol": "C",
+      "name": "聚落／特殊地點",
+      "color": "#ff9900"
+    },
+    {
+      "symbol": "E",
+      "name": "特殊標記／邊界",
+      "color": "#ffff00"
+    }
+  ],
+  "settlements": [
+    "君主行在",
+    "聖城",
+    "城邦與城市",
+    "1 級土地：鎮",
+    "2 級土地：村",
+    "3 級土地：族／部",
+    "4 級土地：牧人聚落"
+  ],
+  "named_features": [
+    "大綠海",
+    "烏木之路"
+  ]
+}

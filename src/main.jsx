@@ -55,6 +55,27 @@ const GEAR_ICONS = { mainWeapon: "⚔", offWeapon: "🗡", shield: "🛡", head:
 const ITEM_ICONS = { "近戰武器": "⚔", "遠程武器": "➶", "盾牌": "🛡", "頭盔": "⛑", "鎧甲": "♜", "坐騎": "♞", "藥水": "⚗", "藥劑": "⚗", "食物": "🍖", "材料": "✦", "雜項": "◇" };
 function itemSymbol(category) { return ITEM_ICONS[category] || "◇"; }
 
+
+const MAP_TERRAIN_BY_CODE = {
+  ".": { id: "polar", label: "極地" },
+  "0": { id: "grassland", label: "草原" },
+  "1": { id: "sea", label: "海域／大綠海" },
+  "2": { id: "woodland", label: "林地" },
+  "3": { id: "woodland", label: "林地" },
+  "4": { id: "river", label: "河川／水道" },
+  "5": { id: "mountain", label: "山地" },
+  "6": { id: "grassland", label: "草原" },
+  "7": { id: "grassland", label: "草原" },
+  "8": { id: "polar", label: "極地" },
+  "9": { id: "grassland", label: "草原" },
+  "A": { id: "mountain", label: "山地" },
+  "B": { id: "grassland", label: "草原" },
+  "C": { id: "settlement", label: "聚落／特殊地點" },
+  "D": { id: "desert", label: "沙漠" },
+  "E": { id: "special", label: "特殊標記／邊界" }
+};
+const MAP_TERRAIN_FALLBACK = { id: "unknown", label: "未分類地塊" };
+
 const slotLabels = [
   ["mainWeapon", "主武器"],
   ["offWeapon", "副武器"],
@@ -91,7 +112,8 @@ function App() {
   const [events, setEvents] = useState([]);
   const [catalog, setCatalog] = useState({ equipment: [], items: [], merchant_refresh: [] });
   const [mapPixels, setMapPixels] = useState(null);
-  const [tileSize, setTileSize] = useState(11);
+  const [tileSize, setTileSize] = useState(12);
+  const [selectedTile, setSelectedTile] = useState(null);
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
   const [diceResult, setDiceResult] = useState(null);
@@ -261,8 +283,11 @@ function App() {
     const col = Number(cell.dataset.col);
     const row = Number(cell.dataset.row);
     if (!Number.isInteger(col) || !Number.isInteger(row)) return;
+    const symbol = mapPixels?.grid?.[row - 1]?.[col - 1] ?? ".";
+    const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
+    setSelectedTile({ col, row, symbol, terrain: tileInfo.label, terrainId: tileInfo.id });
     try { await api.updatePlayer({ map_col: col, map_row: row }); } catch (e) { return setError(e.message); }
-    await addEvent(`${player.display_name} 移動至地圖座標 ${col}・${row}。`, "move", { col, row });
+    await addEvent(`${player.display_name} 移動至${tileInfo.label}地塊（${col}・${row}）。`, "move", { col, row, symbol, terrain: tileInfo.label });
     setPlayer((old) => old ? { ...old, map_col: col, map_row: row } : old);
   };
 
@@ -483,19 +508,22 @@ function App() {
                 <div className="map-wrap">
                   {mapPixels?.grid?.length ? (
                     <div className="pixel-map" onClick={moveTo} style={{ gridTemplateColumns: `repeat(${mapPixels.width}, ${tileSize}px)` }}>
-                      {mapPixels.grid.map((line, row) => Array.from(line).map((symbol, col) => (
-                        <button
-                          key={`${row}-${col}`}
-                          type="button"
-                          className="map-tile"
-                          data-map-cell="true"
-                          data-col={col + 1}
-                          data-row={row + 1}
-                          style={{ width: tileSize, height: tileSize, backgroundColor: mapPixels.palette[symbol] || "#dfd1ae" }}
-                          title={`座標 ${col + 1}・${row + 1}`}
-                          aria-label={`移動至第 ${col + 1} 欄、第 ${row + 1} 列`}
-                        />
-                      )))}
+                      {mapPixels.grid.map((line, row) => Array.from(line).map((symbol, col) => {
+                        const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
+                        return (
+                          <button
+                            key={`${row}-${col}`}
+                            type="button"
+                            className={`map-tile terrain-${tileInfo.id}`}
+                            data-map-cell="true"
+                            data-col={col + 1}
+                            data-row={row + 1}
+                            style={{ width: tileSize, height: tileSize, backgroundColor: mapPixels.palette[symbol] || "#dfd1ae" }}
+                            title={`${tileInfo.label}｜座標 ${col + 1}・${row + 1}`}
+                            aria-label={`移動至${tileInfo.label}，第 ${col + 1} 欄、第 ${row + 1} 列`}
+                          />
+                        );
+                      }))}
                       {players.map((p) => (
                         <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${((p.map_col - 0.5) / mapPixels.width) * 100}%`, top: `${((p.map_row - 0.5) / mapPixels.height) * 100}%` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
                           <span>{p.display_name.slice(0, 1)}</span>
@@ -504,8 +532,34 @@ function App() {
                     </div>
                   ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
                 </div>
-                <div className="map-help">點擊像素格移動 · 目前座標 {player.map_col}・{player.map_row}</div>
-                <div className="map-legend"><span><i className="water" />海域</span><span><i className="green" />草原／綠地</span><span><i className="sand" />沙地</span><span><i className="mountain" />山地／岩區</span></div>
+                <div className="map-help">點擊地塊即可移動 · 目前座標 {player.map_col}・{player.map_row}</div>
+                {selectedTile && (
+                  <div className="map-terrain-inspector">
+                    <span className={`terrain-inspector-swatch terrain-${selectedTile.terrainId}`} />
+                    <div><strong>{selectedTile.terrain}</strong><small>地塊代碼 {selectedTile.symbol}　·　座標 {selectedTile.col}・{selectedTile.row}</small></div>
+                    <span className="terrain-inspector-tag">已選地塊</span>
+                  </div>
+                )}
+                <div className="terrain-legend-panel">
+                  <div className="terrain-legend-heading"><span>WORLD TERRAIN</span><strong>自然地形圖例</strong><small>依原始 Excel 主地圖註記</small></div>
+                  <div className="map-legend">
+                    <span><i className="terrain-swatch terrain-sea" />海域／大綠海</span>
+                    <span><i className="terrain-swatch terrain-river" />河川／水道</span>
+                    <span><i className="terrain-swatch terrain-grassland" />草原</span>
+                    <span><i className="terrain-swatch terrain-woodland" />林地</span>
+                    <span><i className="terrain-swatch terrain-desert" />沙漠</span>
+                    <span><i className="terrain-swatch terrain-mountain" />山地</span>
+                    <span><i className="terrain-swatch terrain-polar" />極地</span>
+                    <span><i className="terrain-swatch terrain-settlement" />聚落／特殊地點</span>
+                  </div>
+                  <div className="settlement-legend">
+                    <strong>聚落與土地層級</strong>
+                    <span>君主行在</span><span>聖城</span><span>城邦與城市</span>
+                    <span>1 級土地・鎮</span><span>2 級土地・村</span>
+                    <span>3 級土地・族／部</span><span>4 級土地・牧人聚落</span>
+                  </div>
+                  <div className="named-map-features">地圖地名：大綠海、烏木之路</div>
+                </div>
               </section>
               <section className="panel action-panel">
                 <div className="panel-head"><div><span className="section-index">02 / DAILY ACTION</span><h2>每日行動</h2></div><span className="subtle">第 {room.game_day} 日 · {room.time_of_day}</span></div>

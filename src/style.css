@@ -227,3 +227,98 @@
   .backpack-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   .bag-slot{min-height:66px}
 }
+
+
+/* Raised 2D terrain map */
+.map-wrap{
+  position:relative;
+  isolation:isolate;
+  padding:12px;
+  background:
+    radial-gradient(ellipse at 30% 15%,rgba(255,248,218,.22),transparent 45%),
+    linear-gradient(145deg,#c8b58d,#a8946d 52%,#d7c49b);
+  border:2px solid #9b8357;
+  border-radius:10px;
+  box-shadow:inset 0 3px 9px rgba(52,39,18,.34),inset 0 -2px 0 rgba(255,255,255,.32),0 4px 0 #8d7954,0 9px 18px rgba(61,48,28,.24);
+}
+.pixel-map{
+  padding:3px;
+  background:linear-gradient(145deg,#8e7d5e,#d4c29c 45%,#8b7955);
+  border:1px solid #89744d;
+  border-radius:4px;
+  box-shadow:inset 0 2px 4px rgba(24,30,28,.45),0 3px 0 rgba(68,54,32,.68),0 8px 12px rgba(39,35,25,.28);
+}
+.map-tile{
+  position:relative;
+  z-index:1;
+  border-radius:1.5px;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.18),transparent 47%,rgba(0,0,0,.18));
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.32),
+    inset -1px -1px 0 rgba(0,0,0,.28),
+    0 1px 0 rgba(18,28,23,.22);
+  transition:filter .12s,transform .12s,box-shadow .12s;
+}
+.map-tile::after{
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:1px;
+  pointer-events:none;
+  opacity:.36;
+  background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 43%,rgba(0,0,0,.23));
+}
+.map-tile:hover{
+  z-index:3;
+  filter:brightness(1.22) saturate(1.1);
+  transform:translateY(-1px);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.24),0 2px 3px rgba(0,0,0,.35);
+}
+.terrain-water,.terrain-sea{background-image:repeating-linear-gradient(135deg,rgba(177,221,255,.25) 0 1px,transparent 1px 5px),linear-gradient(145deg,rgba(255,255,255,.2),transparent 48%,rgba(0,0,0,.2))}
+.terrain-river{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.26) 0 1px,transparent 1px 4px),linear-gradient(145deg,rgba(255,255,255,.18),transparent 52%,rgba(0,0,0,.16))}
+.terrain-grassland{background-image:radial-gradient(rgba(248,255,210,.35) .7px,transparent .9px),linear-gradient(145deg,rgba(255,255,255,.24),transparent 46%,rgba(0,0,0,.18));background-size:5px 5px,auto}
+.terrain-woodland{background-image:radial-gradient(circle at 28% 32%,rgba(172,218,104,.4) 0 1px,transparent 1.5px),radial-gradient(circle at 72% 68%,rgba(13,48,20,.3) 0 1px,transparent 1.7px),linear-gradient(145deg,rgba(255,255,255,.18),transparent 45%,rgba(0,0,0,.25));background-size:7px 7px,8px 8px,auto}
+.terrain-desert{background-image:repeating-linear-gradient(165deg,transparent 0 3px,rgba(172,126,63,.22) 3px 4px,transparent 4px 7px),linear-gradient(145deg,rgba(255,255,255,.34),transparent 55%,rgba(112,76,32,.18))}
+.terrain-mountain{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 1px,transparent 1px 4px),linear-gradient(145deg,rgba(255,255,255,.24),transparent 40%,rgba(0,0,0,.28))}
+.terrain-polar{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.36) 0 1px,transparent 1px 5px),linear-gradient(145deg,rgba(255,255,255,.4),transparent 52%,rgba(85,108,137,.2))}
+.terrain-settlement{background-image:linear-gradient(45deg,rgba(255,255,255,.34) 25%,transparent 25% 75%,rgba(255,255,255,.34) 75%),linear-gradient(145deg,rgba(255,255,255,.2),transparent 55%,rgba(0,0,0,.18));background-size:5px 5px,auto}
+.terrain-special{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 1px,transparent 1px 4px),linear-gradient(145deg,rgba(255,255,255,.25),transparent 48%,rgba(0,0,0,.2))}
+.terrain-unknown{background-image:linear-gradient(145deg,rgba(255,255,255,.2),transparent 50%,rgba(0,0,0,.2))}
+.terrain-legend-panel{
+  margin-top:12px;
+  padding:11px 12px;
+  background:linear-gradient(145deg,#f5ecd9,#e7dcc4);
+  border:1px solid #c4b38d;
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 3px 0 #c0ae86,0 5px 8px rgba(69,53,28,.1);
+}
+.terrain-legend-heading{display:flex;align-items:baseline;gap:9px;margin-bottom:8px}
+.terrain-legend-heading>span{font:700 8px ui-monospace,monospace;letter-spacing:.15em;color:#a17c39}
+.terrain-legend-heading>strong{font:600 16px 'Crimson Pro',Georgia,serif;color:#2c4b61}
+.terrain-legend-heading>small{margin-left:auto;font-size:8px;color:#928266}
+.terrain-legend-panel .map-legend{gap:8px 15px;padding:0;font-size:9px;color:#665d49}
+.terrain-legend-panel .map-legend span{gap:6px}
+.terrain-swatch{width:14px;height:14px;display:inline-block;border:1px solid rgba(57,46,28,.55);border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.2)}
+.terrain-swatch.terrain-sea{background:#1c4587}
+.terrain-swatch.terrain-river{background:#4a86e8}
+.terrain-swatch.terrain-grassland{background:#6aa84f}
+.terrain-swatch.terrain-woodland{background:#274e13}
+.terrain-swatch.terrain-desert{background:#fff2cc}
+.terrain-swatch.terrain-mountain{background:#666}
+.terrain-swatch.terrain-polar{background:linear-gradient(135deg,#fff,#cfe2f3 55%,#9900ff)}
+.terrain-swatch.terrain-settlement{background:#ff9900}
+.settlement-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #d6c8aa}
+.settlement-legend strong{width:100%;font-size:9px;color:#786646;margin-bottom:1px}
+.settlement-legend span{padding:4px 7px;border:1px solid #d1c2a1;border-radius:99px;background:linear-gradient(145deg,#fff8e8,#e6d8b9);font-size:8px;color:#6d5b3c;box-shadow:0 1px 0 #c3b38e}
+.named-map-features{margin-top:8px;font-size:8px;color:#908064}
+.map-terrain-inspector{display:flex;align-items:center;gap:9px;margin:8px 0;padding:9px 11px;background:linear-gradient(145deg,#f8f0df,#e8dcc4);border:1px solid #cdbf9f;border-radius:7px;box-shadow:inset 0 1px 0 #fff,0 2px 0 #c0ae88}
+.terrain-inspector-swatch{width:28px;height:28px;flex:none;border:1px solid #8e7954;border-radius:5px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.5),inset -1px -1px 0 rgba(0,0,0,.25),0 2px 3px rgba(0,0,0,.2)}
+.map-terrain-inspector>div{display:grid;gap:3px;flex:1}
+.map-terrain-inspector strong{font:600 15px 'Crimson Pro',Georgia,serif;color:#29485e}
+.map-terrain-inspector small{font-size:8px;color:#8c7c5e}
+.terrain-inspector-tag{padding:4px 7px;border:1px solid #c7b48a;border-radius:99px;color:#8e6b2f;font-size:8px;background:#f5e9cd}
+@media(max-width:760px){
+  .map-wrap{padding:7px}
+  .terrain-legend-heading{flex-wrap:wrap}
+  .terrain-legend-heading>small{margin-left:0;width:100%}
+}
