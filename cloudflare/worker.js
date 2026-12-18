@@ -26,7 +26,7 @@ const nowIso = () => new Date().toISOString();
 async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   return new Uint8Array(await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, key, 256
+    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256
   ));
 }
 async function signToken(payload, secret) {
