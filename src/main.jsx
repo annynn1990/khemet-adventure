@@ -307,14 +307,6 @@ function App() {
     setNotice(`已購買：${item.name}`);
   };
 
-  const changeHP = async (delta) => {
-    const c = player?.character || FRESH_CHARACTER;
-    const nextHP = Math.max(0, Math.min(Number(c.hpMax || 2), Number(c.currentHP || 0) + delta));
-    const next = { ...c, currentHP: nextHP };
-    await saveCharacter(next);
-    await addEvent(`${player.display_name} 的生命值變更為 ${nextHP}/${c.hpMax || 2}。`, "health", { currentHP: nextHP });
-  };
-
   const equipItem = async (index) => {
     const c = player?.character || FRESH_CHARACTER;
     const item = c.inventory?.[index];
@@ -594,7 +586,7 @@ function App() {
                 </aside>
                 <div className="wow-sheet-right">
                   <section className="wow-vitals"><div className="wow-panel-title"><b>戰鬥狀態</b><span>VITALS</span></div><div className="wow-vitals-grid">
-                    <div className="wow-vital hp"><div><span>生命 HP</span><b>{c.currentHP??c.hpMax??2}<small>/{c.hpMax??2}</small></b></div><i><b style={{width:Math.max(0,Math.min(100,((c.currentHP??0)/(c.hpMax||2))*100))+"%"}} /></i><div className="wow-hp-actions"><button onClick={()=>changeHP(-1)}>−</button><button onClick={()=>changeHP(1)}>＋</button></div></div>
+                    <div className="wow-vital hp"><div><span>生命 HP</span><b>{c.currentHP??c.hpMax??2}<small>/{c.hpMax??2}</small></b></div><i><b style={{width:Math.max(0,Math.min(100,((c.currentHP??0)/(c.hpMax||2))*100))+"%"}} /></i></div>
                     <div className="wow-vital"><span>防禦 DEF</span><b>{c.defense??0}</b></div><div className="wow-vital"><span>行動恢復</span><b>{c.actionRestore??1}</b></div><div className="wow-vital"><span>大行動移動</span><b>{c.bigActionMove??1}</b></div>
                   </div></section>
                   <section className="wow-attributes-panel"><div className="wow-panel-title"><b>基本屬性</b><span>{c.race||"角色"} · ATTRIBUTES</span></div><div className="wow-attributes-grid">{ATTRIBUTE_CARDS.map(([field,label,bonus,symbol])=><div className="wow-attribute" key={field}><span>{symbol} {label}</span><b>{c[field]??1}</b><small>鑑定 {Number(c[bonus]||0)>=0?"+":""}{c[bonus]||0}</small></div>)}</div></section>
