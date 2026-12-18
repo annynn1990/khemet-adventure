@@ -94,6 +94,94 @@ const MAP_TERRAIN_BY_CODE = {
   "E": { id: "special", label: "特殊標記／邊界" }
 };
 const MAP_TERRAIN_FALLBACK = { id: "unknown", label: "未分類地塊" };
+const MAP_VIEW_CELLS = 17;
+const MAP_TILE_SIZE = 28;
+const MAP_CAMERA_STEP = 7;
+const PIXEL_SPRITES = {
+  tree: ["..GGG..",".GGGGG.","GGGGGGG","GGGGGGG",".GGGGG.","..TT...","..TT..."],
+  mountain: ["...SS..","..SSSS.",".SSWSS.","SSWWSSS","SSSSSSS",".RRRRR.","..RRR.."],
+  house: ["...RR..","..RRRR.",".RRRRRR","WWWWWWW","WWYWWWW","WWYWWWW","WWWWWWW"],
+  boat: ["...BB..","..BBBB.",".BBBBBB","..BBBB.",".WWWWWW","..WWWW.","...WW.."]
+};
+const PIXEL_SPRITE_COLORS = {
+  tree: { G:"#1e5127", T:"#79512f" },
+  mountain: { S:"#666b69", W:"#e5e8df", R:"#454a4b" },
+  house: { R:"#8c492d", W:"#e3c98d", Y:"#6c4829" },
+  boat: { B:"#8a552d", W:"#f0e7cd" }
+};
+function drawPixelSprite(ctx, x, y, pattern, colors, pixel = 4) {
+  for (let row = 0; row < pattern.length; row++) {
+    for (let col = 0; col < pattern[row].length; col++) {
+      const key = pattern[row][col];
+      if (key === "." || !colors[key]) continue;
+      ctx.fillStyle = colors[key];
+      ctx.fillRect(x + col * pixel, y + row * pixel, pixel, pixel);
+    }
+  }
+}
+function drawPixelTerrain(ctx, x, y, symbol, mapRow, mapCol, palette) {
+  const terrain = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
+  ctx.fillStyle = palette?.[symbol] || "#d9d1b9";
+  ctx.fillRect(x, y, MAP_TILE_SIZE, MAP_TILE_SIZE);
+  const seed = Math.abs((mapRow + 1) * 37 + (mapCol + 3) * 19) % 17;
+  if (terrain.id === "sea" || terrain.id === "river") {
+    ctx.fillStyle = terrain.id === "river" ? "rgba(202,232,255,.72)" : "rgba(170,214,255,.54)";
+    ctx.fillRect(x + 3 + seed % 7, y + 7, 8, 2);
+    ctx.fillRect(x + 13, y + 17 + seed % 5, 9, 2);
+    ctx.fillStyle = "rgba(8,33,80,.27)";
+    ctx.fillRect(x + 4, y + 24, 5, 2);
+  } else if (terrain.id === "woodland") {
+    drawPixelSprite(ctx, x, y, PIXEL_SPRITES.tree, PIXEL_SPRITE_COLORS.tree, 4);
+    if (seed % 3 === 0) { ctx.fillStyle = "#79a94a"; ctx.fillRect(x + 22, y + 22, 3, 3); }
+  } else if (terrain.id === "mountain") {
+    drawPixelSprite(ctx, x, y, PIXEL_SPRITES.mountain, PIXEL_SPRITE_COLORS.mountain, 4);
+    ctx.fillStyle = "rgba(255,255,255,.45)";
+    ctx.fillRect(x + 5 + seed % 9, y + 24, 3, 2);
+  } else if (terrain.id === "grassland") {
+    ctx.fillStyle = "#2e7138";
+    ctx.fillRect(x + 4 + seed % 9, y + 15, 2, 6);
+    ctx.fillRect(x + 19, y + 8 + seed % 6, 2, 6);
+    ctx.fillStyle = "#d9e69b";
+    ctx.fillRect(x + 5 + seed % 9, y + 14, 2, 2);
+    ctx.fillRect(x + 20, y + 7 + seed % 6, 2, 2);
+  } else if (terrain.id === "desert") {
+    ctx.fillStyle = "rgba(161,112,50,.5)";
+    ctx.fillRect(x + 3, y + 9 + seed % 5, 15, 2);
+    ctx.fillRect(x + 12, y + 21, 12, 2);
+    ctx.fillStyle = "rgba(255,249,211,.65)";
+    ctx.fillRect(x + 5, y + 25, 7, 2);
+  } else if (terrain.id === "polar") {
+    ctx.fillStyle = "rgba(255,255,255,.78)";
+    ctx.fillRect(x + 5 + seed % 7, y + 7, 7, 2);
+    ctx.fillRect(x + 18, y + 18 + seed % 4, 6, 2);
+    ctx.fillStyle = "rgba(86,132,179,.34)";
+    ctx.fillRect(x + 3, y + 25, 12, 2);
+  } else if (terrain.id === "settlement" || terrain.id === "special") {
+    ctx.fillStyle = "#93632d";
+    ctx.fillRect(x + 4, y + 20, 20, 5);
+    drawPixelSprite(ctx, x + 2, y, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS.house, 4);
+  }
+  ctx.fillStyle = "rgba(255,255,255,.12)";
+  ctx.fillRect(x, y, MAP_TILE_SIZE, 1);
+  ctx.fillRect(x, y, 1, MAP_TILE_SIZE);
+  ctx.fillStyle = "rgba(0,0,0,.16)";
+  ctx.fillRect(x, y + MAP_TILE_SIZE - 1, MAP_TILE_SIZE, 1);
+  ctx.fillRect(x + MAP_TILE_SIZE - 1, y, 1, MAP_TILE_SIZE);
+}
+function drawPixelPlayer(ctx, x, y, isSelf, name = "") {
+  const shirt = isSelf ? "#e4ac3e" : "#4e94ad";
+  ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.fillRect(x + 4, y + 22, 20, 3);
+  ctx.fillStyle = "#59402d"; ctx.fillRect(x + 8, y + 3, 12, 7);
+  ctx.fillStyle = "#edc99b"; ctx.fillRect(x + 9, y + 5, 10, 9);
+  ctx.fillStyle = shirt; ctx.fillRect(x + 6, y + 13, 16, 9);
+  ctx.fillStyle = "#533d2e"; ctx.fillRect(x + 7, y + 21, 5, 5); ctx.fillRect(x + 16, y + 21, 5, 5);
+  ctx.fillStyle = "#fff0c8"; ctx.fillRect(x + 10, y + 8, 2, 2); ctx.fillRect(x + 16, y + 8, 2, 2);
+  if (name) {
+    ctx.fillStyle = "rgba(22,34,38,.82)"; ctx.fillRect(x - 3, y - 7, 34, 8);
+    ctx.fillStyle = "#fff4d8"; ctx.font = "bold 7px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(name).slice(0, 4), x + 14, y - 3);
+  }
+}
 
 const slotLabels = [
   ["mainWeapon", "主武器"],
@@ -132,7 +220,8 @@ function App() {
   const [catalog, setCatalog] = useState({ equipment: [], items: [], merchant_refresh: [] });
   const [mapPixels, setMapPixels] = useState(null);
   const [mapLocations, setMapLocations] = useState({ settlements: [], ports: [], features: [] });
-  const [tileSize, setTileSize] = useState(12);
+  const [mapCamera, setMapCamera] = useState({ col: 0, row: 0 });
+  const mapCameraInitializedRef = useRef(false);
   const mapCanvasRef = useRef(null);
   const [selectedTile, setSelectedTile] = useState(null);
   const [selectedLocation, setSelectedLocation] = useState(null);
@@ -163,61 +252,105 @@ function App() {
       .catch((e) => setError(e.message || "無法載入城市與港口資料。"));
   }, []);
 
-  // Paint the static terrain once to a single canvas instead of creating 3,741 button elements.
+  // Paint only the visible 17x17 region; the world canvas stays mounted behind all menus.
   useEffect(() => {
     const canvas = mapCanvasRef.current;
     if (!canvas || !mapPixels?.grid?.length) return;
-    const width = Number(mapPixels.width) * tileSize;
-    const height = Number(mapPixels.height) * tileSize;
-    canvas.width = width;
-    canvas.height = height;
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
+    const width = MAP_VIEW_CELLS * MAP_TILE_SIZE;
+    const height = MAP_VIEW_CELLS * MAP_TILE_SIZE;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#d6c8a8";
+    ctx.fillStyle = "#263b48";
     ctx.fillRect(0, 0, width, height);
-
-    for (let row = 0; row < mapPixels.height; row++) {
-      const line = mapPixels.grid[row] || "";
-      for (let col = 0; col < mapPixels.width; col++) {
-        const symbol = line[col] || ".";
-        const terrain = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
-        const x = col * tileSize;
-        const y = row * tileSize;
-        ctx.fillStyle = mapPixels.palette?.[symbol] || "#dfd1ae";
-        ctx.fillRect(x, y, tileSize, tileSize);
-
-        // Tiny bevel keeps the raised 2D look with only a few canvas operations.
-        ctx.fillStyle = "rgba(255,255,255,.25)";
-        ctx.fillRect(x, y, tileSize, 1);
-        ctx.fillRect(x, y, 1, tileSize);
-        ctx.fillStyle = "rgba(0,0,0,.22)";
-        ctx.fillRect(x, y + tileSize - 1, tileSize, 1);
-        ctx.fillRect(x + tileSize - 1, y, 1, tileSize);
-
-        if (tileSize >= 11 && terrain.id === "mountain") {
-          ctx.fillStyle = "rgba(255,255,255,.17)";
-          ctx.beginPath();
-          ctx.moveTo(x + 2, y + tileSize - 3);
-          ctx.lineTo(x + tileSize / 2, y + 2);
-          ctx.lineTo(x + tileSize - 2, y + tileSize - 3);
-          ctx.closePath();
-          ctx.fill();
-        } else if (tileSize >= 11 && (terrain.id === "sea" || terrain.id === "river") && (row + col) % 3 === 0) {
-          ctx.fillStyle = "rgba(210,235,255,.24)";
-          ctx.fillRect(x + 3, y + Math.floor(tileSize / 2), Math.max(2, tileSize - 6), 1);
-        } else if (tileSize >= 11 && terrain.id === "woodland" && (row * 3 + col) % 4 === 0) {
-          ctx.fillStyle = "rgba(10,45,12,.18)";
-          ctx.fillRect(x + Math.floor(tileSize / 2), y + 3, 2, 2);
-        } else if (tileSize >= 11 && terrain.id === "desert" && (row + col) % 2 === 0) {
-          ctx.fillStyle = "rgba(164,119,59,.22)";
-          ctx.fillRect(x + 2, y + tileSize - 4, Math.max(2, tileSize - 4), 1);
+    for (let viewRow = 0; viewRow < MAP_VIEW_CELLS; viewRow++) {
+      const worldRow = mapCamera.row + viewRow;
+      for (let viewCol = 0; viewCol < MAP_VIEW_CELLS; viewCol++) {
+        const worldCol = mapCamera.col + viewCol;
+        const x = viewCol * MAP_TILE_SIZE;
+        const y = viewRow * MAP_TILE_SIZE;
+        if (worldRow < 0 || worldRow >= mapPixels.height || worldCol < 0 || worldCol >= mapPixels.width) {
+          ctx.fillStyle = "#263b48"; ctx.fillRect(x, y, MAP_TILE_SIZE, MAP_TILE_SIZE);
+          ctx.fillStyle = "#355363"; ctx.fillRect(x + 7, y + 7, 3, 3);
+          continue;
         }
+        const symbol = mapPixels.grid[worldRow]?.[worldCol] || ".";
+        drawPixelTerrain(ctx, x, y, symbol, worldRow, worldCol, mapPixels.palette);
       }
     }
-  }, [mapPixels, tileSize]);
+    // Towns and ports are procedural sprites too: no external image files are required.
+    for (const location of mapLocations.settlements || []) {
+      const vx = Number(location.col) - 1 - mapCamera.col;
+      const vy = Number(location.row) - 1 - mapCamera.row;
+      if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
+      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 1, PIXEL_SPRITES.house, PIXEL_SPRITE_COLORS.house, 3);
+    }
+    for (const port of mapLocations.ports || []) {
+      const vx = Number(port.col) - 1 - mapCamera.col;
+      const vy = Number(port.row) - 1 - mapCamera.row;
+      if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
+      drawPixelSprite(ctx, vx * MAP_TILE_SIZE + 2, vy * MAP_TILE_SIZE + 1, PIXEL_SPRITES.boat, PIXEL_SPRITE_COLORS.boat, 3);
+    }
+    if (selectedTile) {
+      const sx = selectedTile.col - 1 - mapCamera.col;
+      const sy = selectedTile.row - 1 - mapCamera.row;
+      if (sx >= 0 && sy >= 0 && sx < MAP_VIEW_CELLS && sy < MAP_VIEW_CELLS) {
+        ctx.strokeStyle = "#fff16b"; ctx.lineWidth = 3;
+        ctx.strokeRect(sx * MAP_TILE_SIZE + 2, sy * MAP_TILE_SIZE + 2, MAP_TILE_SIZE - 4, MAP_TILE_SIZE - 4);
+        ctx.fillStyle = "#fff16b"; ctx.fillRect(sx * MAP_TILE_SIZE + 2, sy * MAP_TILE_SIZE + 2, 5, 5);
+      }
+    }
+    const visiblePlayers = [...players.filter((item) => item.id !== player?.id), ...(player ? [player] : [])];
+    for (const person of visiblePlayers) {
+      const vx = Number(person.map_col) - 1 - mapCamera.col;
+      const vy = Number(person.map_row) - 1 - mapCamera.row;
+      if (vx < 0 || vy < 0 || vx >= MAP_VIEW_CELLS || vy >= MAP_VIEW_CELLS) continue;
+      drawPixelPlayer(ctx, vx * MAP_TILE_SIZE + 1, vy * MAP_TILE_SIZE + 1, person.id === player?.id, person.display_name);
+    }
+  }, [mapPixels, mapLocations, mapCamera, players, player, selectedTile]);
+
+  useEffect(() => {
+    if (!mapPixels?.grid?.length || !player || mapCameraInitializedRef.current) return;
+    const maxCol = Math.max(0, Number(mapPixels.width) - MAP_VIEW_CELLS);
+    const maxRow = Math.max(0, Number(mapPixels.height) - MAP_VIEW_CELLS);
+    setMapCamera({
+      col: Math.max(0, Math.min(maxCol, Number(player.map_col || 1) - 1 - Math.floor(MAP_VIEW_CELLS / 2))),
+      row: Math.max(0, Math.min(maxRow, Number(player.map_row || 1) - 1 - Math.floor(MAP_VIEW_CELLS / 2)))
+    });
+    mapCameraInitializedRef.current = true;
+  }, [mapPixels, player?.id]);
+
+  const panMap = (dx, dy) => {
+    if (!mapPixels) return;
+    setMapCamera((current) => ({
+      col: Math.max(0, Math.min(Number(mapPixels.width) - MAP_VIEW_CELLS, current.col + dx * MAP_CAMERA_STEP)),
+      row: Math.max(0, Math.min(Number(mapPixels.height) - MAP_VIEW_CELLS, current.row + dy * MAP_CAMERA_STEP))
+    }));
+  };
+  const centerMapOnPlayer = () => {
+    if (!mapPixels || !player) return;
+    setMapCamera({
+      col: Math.max(0, Math.min(Number(mapPixels.width) - MAP_VIEW_CELLS, Number(player.map_col || 1) - 1 - Math.floor(MAP_VIEW_CELLS / 2))),
+      row: Math.max(0, Math.min(Number(mapPixels.height) - MAP_VIEW_CELLS, Number(player.map_row || 1) - 1 - Math.floor(MAP_VIEW_CELLS / 2)))
+    });
+  };
+  useEffect(() => {
+    const handleDirectionKeys = (event) => {
+      const target = event.target;
+      if (target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)) return;
+      const key = event.key.toLowerCase();
+      const directions = {
+        arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1],
+        arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0]
+      };
+      if (!directions[key]) return;
+      event.preventDefault(); panMap(...directions[key]);
+    };
+    window.addEventListener("keydown", handleDirectionKeys);
+    return () => window.removeEventListener("keydown", handleDirectionKeys);
+  }, [mapPixels]);
 
   useEffect(() => {
     let alive = true;
@@ -374,11 +507,10 @@ function App() {
   };
 
   const handleMapCanvasClick = (event) => {
-    const canvas = event.currentTarget;
-    const rect = canvas.getBoundingClientRect();
-    const col = Math.floor(((event.clientX - rect.left) * canvas.width / rect.width) / tileSize) + 1;
-    const row = Math.floor(((event.clientY - rect.top) * canvas.height / rect.height) / tileSize) + 1;
-    moveTo(col, row);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const viewCol = Math.floor(((event.clientX - rect.left) / rect.width) * MAP_VIEW_CELLS);
+    const viewRow = Math.floor(((event.clientY - rect.top) / rect.height) * MAP_VIEW_CELLS);
+    moveTo(mapCamera.col + viewCol + 1, mapCamera.row + viewRow + 1);
   };
 
   const rollDie = async (sides) => {
@@ -593,80 +725,79 @@ function App() {
         <div className="session-stamp"><span>紀元</span><strong>第 {room.game_day} 日</strong><span>{room.time_of_day}</span></div>
       </section>
 
-      <nav className="tabs">
-        {[["map", "世界地圖"], ["character", "角色卡"], ["market", "市集與裝備"], ["combat", "戰鬥紀錄"]].map(([id, label]) => (
-          <button key={id} className={tab === id ? "tab active" : "tab"} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </nav>
+      <nav className="tabs" aria-hidden="true" />
 
       <div className="workspace">
         <section className="main-column">
-          {tab === "map" && (
-            <>
+          <>
               <section className="panel map-panel">
                 <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">{mapPixels?.width || 46} × {mapPixels?.height || 87} 像素方塊</span></div>
                 <div className="map-controls">
-                  <span>地圖由原始 Excel 色彩矩陣即時生成</span>
-                  <div className="map-zoom">
-                    <button className="btn small outline" disabled={tileSize <= 7} onClick={() => setTileSize((size) => Math.max(7, size - 2))}>−</button>
-                    <span>{tileSize}px</span>
-                    <button className="btn small outline" disabled={tileSize >= 19} onClick={() => setTileSize((size) => Math.min(19, size + 2))}>＋</button>
-                  </div>
+                  <span>探索視野 17 × 17　·　X {mapCamera.col + 1}–{Math.min(Number(mapPixels?.width || 0), mapCamera.col + MAP_VIEW_CELLS)}　Y {mapCamera.row + 1}–{Math.min(Number(mapPixels?.height || 0), mapCamera.row + MAP_VIEW_CELLS)}</span>
+                  <span className="map-control-tip">方向鍵／WASD 可移動視野</span>
                 </div>
                 <div className="map-wrap">
                   {mapPixels?.grid?.length ? (
-                    <div className="map-canvas-wrap" style={{ width: mapPixels.width * tileSize, height: mapPixels.height * tileSize }}>
+                    <div className="map-canvas-wrap">
                       <canvas
                         ref={mapCanvasRef}
                         className="pixel-map-canvas"
-                        width={mapPixels.width * tileSize}
-                        height={mapPixels.height * tileSize}
+                        width={MAP_VIEW_CELLS * MAP_TILE_SIZE}
+                        height={MAP_VIEW_CELLS * MAP_TILE_SIZE}
                         onClick={handleMapCanvasClick}
-                        title="點擊地塊移動，選取後查看地形"
-                        aria-label="凱麥特大陸地圖，可點擊地塊移動角色"
+                        title="點擊像素地塊即可移動角色"
+                        aria-label="凱麥特大陸像素地圖，可點擊移動角色"
                       />
                       <div className="map-place-layer">
-                        {(mapLocations.settlements || []).map((location) => (
-                          <button
-                            type="button"
-                            key={location.cell}
+                        {(mapLocations.settlements || []).filter((location) =>
+                          location.col - 1 >= mapCamera.col && location.col - 1 < mapCamera.col + MAP_VIEW_CELLS &&
+                          location.row - 1 >= mapCamera.row && location.row - 1 < mapCamera.row + MAP_VIEW_CELLS
+                        ).map((location) => (
+                          <button type="button" key={location.cell}
                             className={"map-place-marker " + (location.type === "capital" ? "capital" : location.type === "holy_city" ? "holy-city" : "city") + (selectedLocation?.cell === location.cell ? " selected" : "")}
-                            style={{ left: (location.col - 0.5) * tileSize, top: (location.row - 0.5) * tileSize }}
+                            style={{ left: (location.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (location.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
                             title={location.name + "（" + location.region + "）· " + location.cell}
                             aria-label={"查看" + location.name + "資料"}
                             onClick={(event) => { event.stopPropagation(); setSelectedLocation(location); }}
-                          >
-                            {location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}
-                          </button>
+                          >{location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}</button>
                         ))}
-                        {(mapLocations.ports || []).map((port) => (
-                          <button
-                            type="button"
-                            key={port.cell}
+                        {(mapLocations.ports || []).filter((port) =>
+                          port.col - 1 >= mapCamera.col && port.col - 1 < mapCamera.col + MAP_VIEW_CELLS &&
+                          port.row - 1 >= mapCamera.row && port.row - 1 < mapCamera.row + MAP_VIEW_CELLS
+                        ).map((port) => (
+                          <button type="button" key={port.cell}
                             className={"map-port-marker" + (selectedLocation?.cell === port.cell ? " selected" : "")}
-                            style={{ left: (port.col - 0.5) * tileSize, top: (port.row - 0.5) * tileSize }}
-                            title={"港口 · " + port.cell}
-                            aria-label={"查看" + port.cell + "港口資料"}
+                            style={{ left: (port.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (port.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
+                            title={"港口 · " + port.cell} aria-label={"查看" + port.cell + "港口資料"}
                             onClick={(event) => { event.stopPropagation(); setSelectedLocation(port); }}
                           >⚓</button>
                         ))}
-                        {(mapLocations.features || []).map((feature) => (
-                          <span
-                            key={feature.cell}
-                            className={"map-feature-marker " + feature.type}
-                            style={{ left: (feature.col - 0.5) * tileSize, top: (feature.row - 0.5) * tileSize }}
+                        {(mapLocations.features || []).filter((feature) =>
+                          feature.col - 1 >= mapCamera.col && feature.col - 1 < mapCamera.col + MAP_VIEW_CELLS &&
+                          feature.row - 1 >= mapCamera.row && feature.row - 1 < mapCamera.row + MAP_VIEW_CELLS
+                        ).map((feature) => (
+                          <span key={feature.cell} className={"map-feature-marker " + feature.type}
+                            style={{ left: (feature.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (feature.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
                           >{feature.name}</span>
                         ))}
                       </div>
-                      {players.map((p) => (
-                        <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${(p.map_col - 0.5) * tileSize}px`, top: `${(p.map_row - 0.5) * tileSize}px` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
-                          <span>{p.display_name.slice(0, 1)}</span>
-                        </div>
-                      ))}
                     </div>
                   ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
                 </div>
-                <div className="map-help">點擊地塊移動；點選城市、聖城或港口標記可查看原始 Excel 資料 · 目前座標 {player.map_col}・{player.map_row}</div>
+                <div className="map-help">點擊地塊移動角色　·　目前座標 {player.map_col}・{player.map_row}</div>
+                <div className="map-explorer-controls">
+                  <div className="map-dpad">
+                    <span />
+                    <button type="button" onClick={() => panMap(0,-1)} disabled={mapCamera.row <= 0}>▲ 上移</button>
+                    <span />
+                    <button type="button" onClick={() => panMap(-1,0)} disabled={mapCamera.col <= 0}>◀ 左移</button>
+                    <button type="button" className="map-center-button" onClick={centerMapOnPlayer}>◎ 回到角色</button>
+                    <button type="button" onClick={() => panMap(1,0)} disabled={!mapPixels || mapCamera.col >= mapPixels.width - MAP_VIEW_CELLS}>右移 ▶</button>
+                    <span />
+                    <button type="button" onClick={() => panMap(0,1)} disabled={!mapPixels || mapCamera.row >= mapPixels.height - MAP_VIEW_CELLS}>▼ 下移</button>
+                    <span />
+                  </div>
+                </div>
                 {selectedTile && (
                   <div className="map-terrain-inspector">
                     <span className={`terrain-inspector-swatch terrain-${selectedTile.terrainId}`} />
@@ -709,7 +840,7 @@ function App() {
                     <span>3 級土地・族／部</span><span>4 級土地・牧人聚落</span>
                   </div>
                   <div className="named-map-features">地圖地名：大綠海、烏木之路</div>
-                  <details className="map-place-index" open>
+                  <details className="map-place-index">
                     <summary>原始地圖地點索引（{(mapLocations.settlements || []).length} 座城市／聖城 · {(mapLocations.ports || []).length} 處港口）</summary>
                     <div className="map-place-index-section">
                       <strong>城市與聖城</strong>
@@ -745,10 +876,16 @@ function App() {
                 </div>
                 <p className="rule-note">原表規則列有上午、下午、夜晚、大行動及休息；商人刷新數量已保留在市集資料中。</p>
               </section>
-            </>
-          )}
+          </>
 
-          {tab === "character" && (
+          {tab !== "map" && (
+            <div className="game-window-backdrop" onClick={() => setTab("map")}>
+              <div className="game-window" onClick={(event) => event.stopPropagation()}>
+                <div className="game-window-titlebar">
+                  <span>𓂀　{({ character:"角色資料", market:"市集與裝備", combat:"戰鬥紀錄", party:"同行旅人", journal:"冒險紀錄", dice:"擲骰工具" })[tab] || "遊戲選單"}</span>
+                  <button type="button" onClick={() => setTab("map")} aria-label="關閉視窗">×</button>
+                </div>
+                          {tab === "character" && (
             <section className="panel character-rpg">
               <div className="panel-head">
                 <div><span className="section-index">03 / CHARACTER PROFILE</span><h2>冒險者檔案</h2></div>
@@ -805,6 +942,34 @@ function App() {
               <p className="rule-note">注意：原表未完整定義不同武器「數值」字串（例如 2×6）的拆解方式，因此此版本保留原值並讓主持人依原規則結算，不擅自改寫武器算法。</p>
             </section>
           )}
+
+                {tab === "party" && (
+                  <section className="panel">
+                    <div className="panel-head"><div><span className="section-index">PARTY / ONLINE</span><h2>同行旅人</h2></div><span className="badge success">{players.length} 位旅人</span></div>
+                    <div className="party-list">{players.map((person, index) => {
+                      const character = person.character || {};
+                      const isOnline = onlineIds.includes(person.id);
+                      return <div className="party-row" key={person.id}><div className={"party-avatar avatar-" + (index % 5)}>{(character.characterName || person.display_name).slice(0,1)}</div><div className="party-meta"><strong>{person.display_name}</strong><span>{character.characterName || "尚未命名"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{width:Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))+"%"}} /></div></div><span className={isOnline ? "status online" : "status offline"}>{isOnline ? "在線" : "離線"}</span></div>;
+                    })}</div>
+                    <button className="btn outline full" onClick={copyInvite}>＋ 分享共同世界網址</button>
+                  </section>
+                )}
+                {tab === "journal" && (
+                  <section className="panel">
+                    <div className="panel-head"><div><span className="section-index">JOURNAL / EVENTS</span><h2>冒險紀錄</h2></div><span className="subtle">即時同步</span></div>
+                    <div className="event-list">{events.length ? events.map((event, index) => <div className="event-row" key={event.id}><span>{String(events.length-index).padStart(2,"0")}</span><p>{event.message}</p></div>) : <p className="empty">尚無冒險紀錄。</p>}</div>
+                  </section>
+                )}
+                {tab === "dice" && (
+                  <section className="panel dice-panel">
+                    <div className="panel-head"><div><span className="section-index">DICE / TOOLS</span><h2>擲骰工具</h2></div><span className="subtle">D2–D20</span></div>
+                    <div className="dice-grid">{DICE.map((sides) => <button className="die" key={sides} onClick={() => rollDie(sides)}>D{sides}</button>)}</div>
+                    {diceResult && <div className="roll-result"><span>最近一次 D{diceResult.sides}</span><strong>{diceResult.value}</strong><small>{diceResult.note || ""}</small></div>}
+                  </section>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         <aside className="side-column">
@@ -833,6 +998,21 @@ function App() {
         </aside>
       </div>
 
+      <nav className="game-hotbar" aria-label="遊戲快捷列">
+        {[
+          ["map","⌂","世界"],
+          ["character","♙","角色"],
+          ["market","◇","市集"],
+          ["combat","⚔","戰鬥"],
+          ["party","♧","隊伍"],
+          ["journal","▤","紀錄"],
+          ["dice","⚄","擲骰"]
+        ].map(([id, icon, label]) => (
+          <button type="button" key={id} className={tab === id ? "game-hotbar-button active" : "game-hotbar-button"} onClick={() => setTab(id)}>
+            <span>{icon}</span><small>{label}</small>
+          </button>
+        ))}
+      </nav>
       {(notice || error) && <div className={`toast ${error ? "error" : ""}`} role="status"><span>{error || notice}</span><button onClick={() => { setNotice(""); setError(""); }}>×</button></div>}
       <footer className="footer"><span>凱麥特大陸 · 大陸第一伺服器</span><span>GITHUB PAGES · CLOUDFLARE D1</span></footer>
     </main>
