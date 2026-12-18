@@ -5,7 +5,6 @@ import { PixelArt, PIXEL_ART, PIXEL_COLORS, PIXEL_SPRITES, RACE_PIXEL, GEAR_PIXE
 import "./style.css";
 
 
-const DICE = [2, 4, 6, 8, 12, 20];
 const PERIODS = ["上午行動", "下午行動", "夜晚行動"];
 function getTaipeiClock(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).reduce((out,part)=>({...out,[part.type]:part.value}),{});
@@ -216,6 +215,7 @@ function App() {
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
   const [diceResult, setDiceResult] = useState(null);
+  const [hotbarExpanded, setHotbarExpanded] = useState(false);
   const [enemyDamage, setEnemyDamage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -514,12 +514,6 @@ function App() {
     const viewCol = Math.floor(((event.clientX - rect.left) / rect.width) * MAP_VIEW_CELLS);
     const viewRow = Math.floor(((event.clientY - rect.top) / rect.height) * MAP_VIEW_CELLS);
     moveTo(mapCamera.col + viewCol + 1, mapCamera.row + viewRow + 1);
-  };
-
-  const rollDie = async (sides) => {
-    const value = diceRoll(sides);
-    setDiceResult({ sides, value });
-    await addEvent(`${player.display_name} 擲出 D${sides}：${value}。`, "dice", { sides, value });
   };
 
   const buyItem = async (item) => {
@@ -870,7 +864,7 @@ function App() {
             <div className="game-window-backdrop" onClick={() => setTab("map")}>
               <div className="game-window" onClick={(event) => event.stopPropagation()}>
                 <div className="game-window-titlebar">
-                  <span>𓂀　{({ character:"角色資料", market:"市集與裝備", combat:"戰鬥紀錄", party:"同行旅人", journal:"冒險紀錄", dice:"擲骰工具" })[tab] || "遊戲選單"}</span>
+                  <span>𓂀　{({ character:"角色資料", market:"市集與裝備", combat:"戰鬥紀錄", party:"同行旅人", journal:"冒險紀錄" })[tab] || "遊戲選單"}</span>
                   <button type="button" onClick={() => setTab("map")} aria-label="關閉視窗">×</button>
                 </div>
                           {tab === "character" && (
@@ -948,13 +942,6 @@ function App() {
                     <div className="event-list">{events.length ? events.map((event, index) => <div className="event-row" key={event.id}><span>{String(events.length-index).padStart(2,"0")}</span><p>{event.message}</p></div>) : <p className="empty">尚無冒險紀錄。</p>}</div>
                   </section>
                 )}
-                {tab === "dice" && (
-                  <section className="panel dice-panel">
-                    <div className="panel-head"><div><span className="section-index">DICE / TOOLS</span><h2>擲骰工具</h2></div><span className="subtle">D2–D20</span></div>
-                    <div className="dice-grid">{DICE.map((sides) => <button className="die" key={sides} onClick={() => rollDie(sides)}>D{sides}</button>)}</div>
-                    {diceResult && <div className="roll-result"><span>最近一次 D{diceResult.sides}</span><strong>{diceResult.value}</strong><small>{diceResult.note || ""}</small></div>}
-                  </section>
-                )}
               </div>
             </div>
           )}
@@ -983,23 +970,20 @@ function App() {
               {events.length ? events.map((event, i) => <div className="event-row" key={event.id}><span>{String(events.length - i).padStart(2,"0")}</span><p>{event.message}</p></div>) : <p className="empty">尚無冒險紀錄。</p>}
             </div>
           </section>
-
-          <section className="panel dice-panel">
-            <div className="panel-head"><div><span className="section-index">DICE / 03</span><h2>擲骰工具</h2></div><span className="subtle">D2–D20</span></div>
-            <div className="dice-grid">{DICE.map((sides) => <button className="die" key={sides} onClick={() => rollDie(sides)}>D{sides}</button>)}</div>
-            {diceResult && <div className="roll-result compact"><span>最近一次 D{diceResult.sides}</span><strong>{diceResult.value}</strong><small>{diceResult.note || ""}</small></div>}
-          </section>
-        </aside>
+</aside>
       </div>
 
-      <nav className="game-hotbar" aria-label="遊戲快捷列">
+      <nav className={`game-hotbar ${hotbarExpanded ? "expanded" : "collapsed"}`} aria-label="遊戲快捷列">
         {[
-          ["map","map","世界"],["character","human","角色"],["market","market","市集"],["combat","battle","戰鬥"],["party","party","隊伍"],["journal","journal","紀錄"],["dice","dice","擲骰"]
+          ["map","map","世界"],["character","human","角色"],["market","market","市集"],["combat","battle","戰鬥"],["party","party","隊伍"],["journal","journal","紀錄"]
         ].map(([id, icon, label]) => (
-          <button type="button" key={id} className={tab === id ? "game-hotbar-button active" : "game-hotbar-button"} onClick={() => setTab(id)}>
+          <button type="button" key={id} title={label} aria-label={label} className={tab === id ? "game-hotbar-button active" : "game-hotbar-button"} onClick={() => setTab(id)}>
             <span><PixelArt kind={icon} label={label}/></span><small>{label}</small>
           </button>
         ))}
+        <button type="button" className="hotbar-toggle" onClick={() => setHotbarExpanded(value => !value)} aria-expanded={hotbarExpanded} aria-label={hotbarExpanded ? "收合快捷列" : "展開快捷列"} title={hotbarExpanded ? "收合快捷列" : "展開快捷列"}>
+          <span>{hotbarExpanded ? "⌄" : "⌃"}</span><small>{hotbarExpanded ? "收合" : "展開"}</small>
+        </button>
       </nav>
       {(notice || error) && <div className={`toast ${error ? "error" : ""}`} role="status"><span>{error || notice}</span><button onClick={() => { setNotice(""); setError(""); }}>×</button></div>}
       <footer className="footer"><span>凱麥特大陸 · 大陸第一伺服器</span><span>GITHUB PAGES · CLOUDFLARE D1</span></footer>
