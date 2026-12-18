@@ -6,13 +6,35 @@ import "./style.css";
 
 const PIXEL_ART = {"human":["..ssss..",".sSSSSs.","..sFFs..","..sFFs..",".BBBBBB.","..BWWB..","..B..B.."],"forest":["...gg...","..gGGg..",".gGGGGg.","..gFFg..","..gFFg..",".GGGGGG.","..G..G.."],"orc":["..oooo..",".oOOOOo.","..oFFo..","..oFFo..",".GGGGGG.","..GWWG..","..G..G.."],"helmet":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM","..M..M..","..M..M.."],"sword":["....M...","...MS...","..MS....",".MS.....","MS......","SS......",".S......","........"],"shield":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM..","...MM..."],"armor":[".MMMMMM.",".MSSSSM.",".MSSSSM.","..MSSM..","..MSSM..",".M....M.","MM....MM"],"bow":["M.......",".M......","..M.....","...M....","....M...",".....M..","......M.",".......M"],"potion":["...MM...","...MM...","..MSSM..",".MSSSSM.",".MSSSSM.",".MSSSSM.","..MMMM.."],"food":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM.."],"herb":["...G....","..GGG...","...G.G..","..GGG...","...G....","...G....","..BBB..."],"bag":[".MMMMMM.",".MSSSSM.",".MSSSSM.",".MSSSSM.",".MMMMMM.","..M..M.."],"coin":["..YYYY..",".YyyyyY.","YyyyyyyY","YyyyyyyY",".YyyyyY.","..YYYY.."],"scroll":[".MMMMMM.","MSSSSSSM","MSSSSSSM","MSSSSSSM","MMMMMMMM","..M..M.."],"book":["MMMMMMMM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MMMMMMMM"]};
 const PIXEL_COLORS = {"s":"#392b20","S":"#e5bd83","F":"#30251e","B":"#5a86a1","W":"#f6e7bf","g":"#527448","G":"#86a45d","o":"#5a6d42","O":"#a2b27b","M":"#8d6637","y":"#d9ad48","Y":"#f1cf70"};
-function PixelArt({kind="coin",label=""}) { const pattern=PIXEL_ART[kind]||PIXEL_ART.coin; return <span className="pixel-art" role="img" aria-label={label||kind} style={{"--pixel-cols":pattern[0].length}}>{pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:<i key={row+"-"+col} style={{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}}/>))}</span>; }
+const PIXEL_LIGHT={s:"1",S:"2",F:"3",B:"4",W:"5",g:"6",G:"7",o:"8",O:"9",M:"0",y:"a",Y:"b"};
+const PIXEL_SHADE={s:"c",S:"d",F:"e",B:"f",W:"5",g:"h",G:"i",o:"j",O:"k",M:"l",y:"m",Y:"n"};
+const PIXEL_COLORS={s:"#75482f",S:"#e7bc8c",F:"#28212a",B:"#385f7b",W:"#f1e5c9",g:"#23482e",G:"#527d43",o:"#58663b",O:"#afc37c",M:"#766d5c",y:"#88642f",Y:"#e3bd66","1":"#c18a5c","2":"#fff0d2","3":"#51404b","4":"#7ca6bd","5":"#fff9ea","6":"#416e3a","7":"#8faf59","8":"#71834c","9":"#d4e29e","0":"#aba18c",a:"#b38a48",b:"#fff0ae",c:"#4a3022",d:"#bd8b61",e:"#17131b",f:"#203e56",h:"#163923",i:"#355d32",j:"#39482b",k:"#81985a",l:"#554c41",m:"#5d4422",n:"#a48039"};
+function PixelArt({kind="coin",label=""}){
+ const source=PIXEL_ART[kind]||PIXEL_ART.coin;
+ const pattern=source.flatMap(line=>{
+  const hi=[...line].flatMap(cell=>cell==="."?[".","."]:[PIXEL_LIGHT[cell]||cell,cell]);
+  const lo=[...line].flatMap(cell=>cell==="."?[".","."]:[cell,PIXEL_SHADE[cell]||cell]);
+  return [hi.join(""),lo.join("")];
+ });
+ return <span className="pixel-art" role="img" aria-label={label||kind} style={{"--pixel-cols":16}}>
+  {pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:<i key={row+"-"+col} style={{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}}/>))}
+ </span>;
+}
+PIXEL_ART.map=PIXEL_ART.book; PIXEL_ART.battle=PIXEL_ART.sword; PIXEL_ART.party=PIXEL_ART.human;
+PIXEL_ART.journal=PIXEL_ART.scroll; PIXEL_ART.dice=PIXEL_ART.shield; PIXEL_ART.market=PIXEL_ART.coin;
+PIXEL_ART.town=PIXEL_ART.bag; PIXEL_ART.capital=PIXEL_ART.shield; PIXEL_ART.holyCity=PIXEL_ART.scroll; PIXEL_ART.ship=PIXEL_ART.bow;
+
 const RACE_PIXEL={人類:"human",森人:"forest",奧克:"orc"};
 const GEAR_PIXEL={mainWeapon:"sword",offWeapon:"sword",shield:"shield",head:"helmet",body:"armor",mount:"human"};
 function itemPixel(category){const t=String(category||"");if(/頭盔/.test(t))return "helmet";if(/鎧甲|護甲/.test(t))return "armor";if(/盾/.test(t))return "shield";if(/近戰/.test(t))return "sword";if(/遠程|弓/.test(t))return "bow";if(/藥水|藥劑/.test(t))return "potion";if(/食物/.test(t))return "food";if(/材料|植物/.test(t))return "herb";if(/背包|袋/.test(t))return "bag";if(/書|文書/.test(t))return "book";if(/卷軸/.test(t))return "scroll";return "coin";}
 
 const DICE = [2, 4, 6, 8, 12, 20];
-const PERIODS = ["上午行動", "下午行動", "夜晚行動", "大行動"];
+const PERIODS = ["上午行動", "下午行動", "夜晚行動"];
+function getTaipeiClock(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).reduce((out,part)=>({...out,[part.type]:part.value}),{});
+ const hour=Number(parts.hour);
+ return {date:`${parts.year}-${parts.month}-${parts.day}`,hour,minute:Number(parts.minute),second:Number(parts.second),period:hour>=6&&hour<12?"上午行動":hour>=12&&hour<18?"下午行動":"夜晚行動"};
+}
 const FRESH_CHARACTER = {
   characterName: "",
   gender: "",
@@ -102,7 +124,7 @@ const MAP_TERRAIN_BY_CODE = {
 const MAP_TERRAIN_FALLBACK = { id: "unknown", label: "未分類地塊" };
 const MAP_VIEW_CELLS = 17;
 const MAP_TILE_SIZE = 28;
-const MAP_CAMERA_STEP = 7;
+const MAP_CAMERA_STEP = 3
 const PIXEL_SPRITES = {
   tree: ["..GGG..",".GGGGG.","GGGGGGG","GGGGGGG",".GGGGG.","..TT...","..TT..."],
   mountain: ["...SS..","..SSSS.",".SSWSS.","SSWWSSS","SSSSSSS",".RRRRR.","..RRR.."],
@@ -231,6 +253,7 @@ function App() {
   const mapCanvasRef = useRef(null);
   const [selectedTile, setSelectedTile] = useState(null);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [worldClock, setWorldClock] = useState(() => getTaipeiClock());
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
   const [diceResult, setDiceResult] = useState(null);
@@ -256,6 +279,11 @@ function App() {
       .then((r) => r.json())
       .then(setMapLocations)
       .catch((e) => setError(e.message || "無法載入城市與港口資料。"));
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setWorldClock(getTaipeiClock()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   // Paint only the visible 17x17 region; the world canvas stays mounted behind all menus.
@@ -500,16 +528,26 @@ function App() {
     }
   };
 
-  const moveTo = async (col, row) => {
-    if (!player || !Number.isInteger(col) || !Number.isInteger(row)) return;
-    if (col < 1 || col > Number(mapPixels?.width || 0) || row < 1 || row > Number(mapPixels?.height || 0)) return;
-    const symbol = mapPixels?.grid?.[row - 1]?.[col - 1] ?? ".";
-    const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
-    setSelectedTile({ col, row, symbol, terrain: tileInfo.label, terrainId: tileInfo.id });
+  const moveTo=(col,row)=>{
+    if(!player||!Number.isInteger(col)||!Number.isInteger(row))return;
+    if(col<1||col>Number(mapPixels?.width||0)||row<1||row>Number(mapPixels?.height||0))return;
+    const symbol=mapPixels?.grid?.[row-1]?.[col-1]??".";
+    const tileInfo=MAP_TERRAIN_BY_CODE[symbol]||MAP_TERRAIN_FALLBACK;
+    setSelectedTile({col,row,symbol,terrain:tileInfo.label,terrainId:tileInfo.id});
     setSelectedLocation(null);
-    try { await api.updatePlayer({ map_col: col, map_row: row }); } catch (e) { return setError(e.message); }
-    await addEvent(`${player.display_name} 移動至${tileInfo.label}地塊（${col}・${row}）。`, "move", { col, row, symbol, terrain: tileInfo.label });
-    setPlayer((old) => old ? { ...old, map_col: col, map_row: row } : old);
+  };
+  const performBigActionMove=async()=>{
+    if(!selectedTile||!player)return setError("請先在地圖上點選目的地。");
+    if(player.character?.lastBigActionDate===worldClock.date)return setError("今日大行動已使用，請等台灣時間午夜重置。");
+    setBusy(true);setError("");
+    try{
+      const result=await api.bigActionMove(selectedTile.col,selectedTile.row),moved=result.player;
+      setPlayer(moved);playerRef.current=moved;setPlayers(old=>old.map(item=>item.id===moved.id?moved:item));
+      setMapCamera({col:Math.max(0,Math.min(Number(mapPixels.width)-MAP_VIEW_CELLS,selectedTile.col-1-Math.floor(MAP_VIEW_CELLS/2))),row:Math.max(0,Math.min(Number(mapPixels.height)-MAP_VIEW_CELLS,selectedTile.row-1-Math.floor(MAP_VIEW_CELLS/2)))});
+      await addEvent(`${player.display_name} 使用今日大行動，移動至${selectedTile.terrain}地塊（${selectedTile.col}・${selectedTile.row}）。`,"move",{...selectedTile,actionDate:result.action_date});
+      setSelectedTile(null);setSelectedLocation(null);setNotice("已抵達目的地；今天的大行動已使用。");
+    }catch(e){setError(e.message||"大行動移動失敗。");try{const state=await api.state();setPlayer(state.player);setPlayers(state.players||[]);}catch{}}
+    finally{setBusy(false);}
   };
 
   const handleMapCanvasClick = (event) => {
@@ -582,16 +620,6 @@ function App() {
       return;
     }
     await equipItem(index);
-  };
-
-  const advanceAction = async () => {
-    if (!room || !player) return;
-    const idx = PERIODS.indexOf(room.time_of_day);
-    const nextTime = idx < 0 || idx === PERIODS.length - 1 ? PERIODS[0] : PERIODS[idx + 1];
-    const nextDay = idx < 0 || idx === PERIODS.length - 1 ? room.game_day + 1 : room.game_day;
-    try { await api.updateRoom(nextDay, nextTime); } catch (e) { return setError(e.message); }
-    await addEvent(`${player.display_name} 推進共同世界時間：第 ${nextDay} 日／${nextTime}。`, "time", { gameDay: nextDay, timeOfDay: nextTime });
-    setRoom((old) => old ? { ...old, time_of_day: nextTime, game_day: nextDay } : old);
   };
 
   const rest = async () => {
@@ -728,7 +756,7 @@ function App() {
 
       <section className="page-heading">
         <div><p className="eyebrow">THE RIVER KINGDOMS · CAMPAIGN 01</p><h1>尼羅河以東，沙海以南</h1><p>一張地圖、數位旅人，以及尚未被寫下的傳說。</p></div>
-        <div className="session-stamp"><span>紀元</span><strong>第 {room.game_day} 日</strong><span>{room.time_of_day}</span></div>
+        <div className="session-stamp"><span>台灣時間</span><strong>{worldClock.hour.toString().padStart(2,"0")}:{worldClock.minute.toString().padStart(2,"0")}</strong><span>{worldClock.period}</span></div>
       </section>
 
       <nav className="tabs" aria-hidden="true" />
@@ -737,10 +765,10 @@ function App() {
         <section className="main-column">
           <>
               <section className="panel map-panel">
-                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">{mapPixels?.width || 46} × {mapPixels?.height || 87} 像素方塊</span></div>
+                <div className="panel-head"><div><span className="section-index">01 / ATLAS</span><h2>凱麥特世界地圖</h2></div><span className="badge">{mapPixels?.width || 43} × {mapPixels?.height || 87} 世界格</span></div>
                 <div className="map-controls">
-                  <span>探索視野 17 × 17　·　X {mapCamera.col + 1}–{Math.min(Number(mapPixels?.width || 0), mapCamera.col + MAP_VIEW_CELLS)}　Y {mapCamera.row + 1}–{Math.min(Number(mapPixels?.height || 0), mapCamera.row + MAP_VIEW_CELLS)}</span>
-                  <span className="map-control-tip">方向鍵／WASD 可移動視野</span>
+                  <span>視野 17 × 17　·　X {mapCamera.col + 1}–{Math.min(Number(mapPixels?.width || 0), mapCamera.col + MAP_VIEW_CELLS)}　Y {mapCamera.row + 1}–{Math.min(Number(mapPixels?.height || 0), mapCamera.row + MAP_VIEW_CELLS)}</span>
+                  <span className="map-control-tip">方向鍵／WASD 移動視野 · 點地圖選目的地</span>
                 </div>
                 <div className="map-wrap">
                   {mapPixels?.grid?.length ? (
@@ -764,8 +792,8 @@ function App() {
                             style={{ left: (location.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (location.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
                             title={location.name + "（" + location.region + "）· " + location.cell}
                             aria-label={"查看" + location.name + "資料"}
-                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(location); }}
-                          >{location.type === "capital" ? "王" : location.type === "holy_city" ? "聖" : "城"}</button>
+                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(location); moveTo(location.col,location.row); }}
+                          >{location.type === "capital" ? <PixelArt kind="capital" label="君主行在"/> : location.type === "holy_city" ? <PixelArt kind="holyCity" label="聖城"/> : <PixelArt kind="town" label="城市"/>}</button>
                         ))}
                         {(mapLocations.ports || []).filter((port) =>
                           port.col - 1 >= mapCamera.col && port.col - 1 < mapCamera.col + MAP_VIEW_CELLS &&
@@ -775,8 +803,8 @@ function App() {
                             className={"map-port-marker" + (selectedLocation?.cell === port.cell ? " selected" : "")}
                             style={{ left: (port.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (port.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
                             title={"港口 · " + port.cell} aria-label={"查看" + port.cell + "港口資料"}
-                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(port); }}
-                          >⚓</button>
+                            onClick={(event) => { event.stopPropagation(); setSelectedLocation(port); moveTo(port.col,port.row); }}
+                          ><PixelArt kind="ship" label="港口"/></button>
                         ))}
                         {(mapLocations.features || []).filter((feature) =>
                           feature.col - 1 >= mapCamera.col && feature.col - 1 < mapCamera.col + MAP_VIEW_CELLS &&
@@ -788,22 +816,26 @@ function App() {
                         ))}
                       </div>
                     </div>
+                    <div className="map-explorer-controls">
+                      <div className="map-dpad-title">地圖視野</div>
+                      <div className="map-dpad">
+                        <span/><button type="button" onClick={()=>panMap(0,-1)} disabled={mapCamera.row<=0}>▲</button><span/>
+                        <button type="button" onClick={()=>panMap(-1,0)} disabled={mapCamera.col<=0}>◀</button>
+                        <button type="button" className="map-center-button" onClick={centerMapOnPlayer}><span>◎</span><small>定位</small></button>
+                        <button type="button" onClick={()=>panMap(1,0)} disabled={!mapPixels||mapCamera.col>=mapPixels.width-MAP_VIEW_CELLS}>▶</button>
+                        <span/><button type="button" onClick={()=>panMap(0,1)} disabled={!mapPixels||mapCamera.row>=mapPixels.height-MAP_VIEW_CELLS}>▼</button><span/>
+                      </div>
+                      <div className="map-dpad-hint">每次移動 3 格</div>
+                      <div className="map-target-card">
+                        <span>目的地</span>
+                        {selectedTile?<><strong>{selectedTile.terrain}</strong><small>{selectedTile.col}・{selectedTile.row}</small></>:<><strong className="map-target-empty">尚未選擇</strong><small>點擊地圖任一格</small></>}
+                        <div className={"map-daily-state "+(player.character?.lastBigActionDate===worldClock.date?"used":"ready")}>{player.character?.lastBigActionDate===worldClock.date?"今日大行動已使用":"今日大行動可用"}</div>
+                        <button type="button" className="map-move-confirm" onClick={performBigActionMove} disabled={busy||!selectedTile||player.character?.lastBigActionDate===worldClock.date}>{busy?"移動中…":player.character?.lastBigActionDate===worldClock.date?"明日再移動":"移動至此"}</button>
+                      </div>
+                    </div>
                   ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
                 </div>
-                <div className="map-help">點擊地塊移動角色　·　目前座標 {player.map_col}・{player.map_row}</div>
-                <div className="map-explorer-controls">
-                  <div className="map-dpad">
-                    <span />
-                    <button type="button" onClick={() => panMap(0,-1)} disabled={mapCamera.row <= 0}>▲ 上移</button>
-                    <span />
-                    <button type="button" onClick={() => panMap(-1,0)} disabled={mapCamera.col <= 0}>◀ 左移</button>
-                    <button type="button" className="map-center-button" onClick={centerMapOnPlayer}>◎ 回到角色</button>
-                    <button type="button" onClick={() => panMap(1,0)} disabled={!mapPixels || mapCamera.col >= mapPixels.width - MAP_VIEW_CELLS}>右移 ▶</button>
-                    <span />
-                    <button type="button" onClick={() => panMap(0,1)} disabled={!mapPixels || mapCamera.row >= mapPixels.height - MAP_VIEW_CELLS}>▼ 下移</button>
-                    <span />
-                  </div>
-                </div>
+                <div className="map-help">點擊地圖格子選擇目的地；確認移動才消耗每日大行動。　·　角色座標 {player.map_col}・{player.map_row}</div>
                 {selectedTile && (
                   <div className="map-terrain-inspector">
                     <span className={`terrain-inspector-swatch terrain-${selectedTile.terrainId}`} />
@@ -828,7 +860,7 @@ function App() {
                   </div>
                 )}
                 <div className="terrain-legend-panel">
-                  <div className="terrain-legend-heading"><span>WORLD TERRAIN</span><strong>自然地形圖例</strong><small>依原始 Excel 主地圖註記</small></div>
+                  <div className="terrain-legend-heading"><strong>地形圖例</strong><small>點選地塊查看類型</small></div>
                   <div className="map-legend">
                     <span><i className="terrain-swatch terrain-sea" />海域／大綠海</span>
                     <span><i className="terrain-swatch terrain-river" />河川／水道</span>
@@ -870,17 +902,6 @@ function App() {
                     </div>
                   </details>
                 </div>
-              </section>
-              <section className="panel action-panel">
-                <div className="panel-head"><div><span className="section-index">02 / DAILY ACTION</span><h2>每日行動</h2></div><span className="subtle">第 {room.game_day} 日 · {room.time_of_day}</span></div>
-                <div className="action-track">
-                  {PERIODS.map((period, i) => <div key={period} className={`action-pill ${room.time_of_day === period ? "current" : ""}`}><span>{["☼", "◒", "☾", "✦"][i]}</span><b>{period}</b></div>)}
-                </div>
-                <div className="action-row">
-                  <button className="btn outline" onClick={rest}>記錄休息</button>
-                  <button className="btn primary" onClick={advanceAction}>推進共同世界時段</button>
-                </div>
-                <p className="rule-note">原表規則列有上午、下午、夜晚、大行動及休息；商人刷新數量已保留在市集資料中。</p>
               </section>
           </>
 
@@ -979,6 +1000,12 @@ function App() {
         </section>
 
         <aside className="side-column">
+          <section className="panel world-clock-panel">
+            <div className="world-clock-top"><span>WORLD TIME</span><strong>{worldClock.date}</strong></div>
+            <div className="world-time-periods">{PERIODS.map((period,index)=><div key={period} className={worldClock.period===period?"active":""}><b>{["☼","◒","☾"][index]}</b><span>{period}</span></div>)}</div>
+            <div className="world-clock-bottom"><strong>{worldClock.hour.toString().padStart(2,"0")}:{worldClock.minute.toString().padStart(2,"0")}:{worldClock.second.toString().padStart(2,"0")}</strong><span>台灣時間 UTC+8 · 自動同步</span></div>
+            <button className="world-rest-button" onClick={rest}>記錄休息</button>
+          </section>
           <section className="panel">
             <div className="panel-head"><div><span className="section-index">PARTY / 01</span><h2>同行旅人</h2></div><span className="badge success">{onlineCount} 在線</span></div>
             <div className="party-list">{players.map((p, i) => {
@@ -1006,16 +1033,10 @@ function App() {
 
       <nav className="game-hotbar" aria-label="遊戲快捷列">
         {[
-          ["map","⌂","世界"],
-          ["character","♙","角色"],
-          ["market","◇","市集"],
-          ["combat","⚔","戰鬥"],
-          ["party","♧","隊伍"],
-          ["journal","▤","紀錄"],
-          ["dice","⚄","擲骰"]
+          ["map","map","世界"],["character","human","角色"],["market","market","市集"],["combat","battle","戰鬥"],["party","party","隊伍"],["journal","journal","紀錄"],["dice","dice","擲骰"]
         ].map(([id, icon, label]) => (
           <button type="button" key={id} className={tab === id ? "game-hotbar-button active" : "game-hotbar-button"} onClick={() => setTab(id)}>
-            <span>{icon}</span><small>{label}</small>
+            <span><PixelArt kind={icon} label={label}/></span><small>{label}</small>
           </button>
         ))}
       </nav>

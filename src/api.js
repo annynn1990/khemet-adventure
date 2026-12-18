@@ -47,6 +47,7 @@ export const api = {
   async join() { return request("/game/join", { method: "POST", body: {} }); },
   async state() { return request("/game/state"); },
   async updatePlayer(body) { return request("/game/player", { method: "PATCH", body }); },
+  async bigActionMove(map_col,map_row) { return request("/game/move",{method:"POST",body:{map_col,map_row}}); },
   async event(message, eventType = "journal", payload = {}) {
     return request("/game/events", { method: "POST", body: { message, event_type: eventType, payload } });
   },
