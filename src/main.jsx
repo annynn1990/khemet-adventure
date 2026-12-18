@@ -5,7 +5,6 @@ import "./style.css";
 
 
 const PIXEL_ART = {"human":["..ssss..",".sSSSSs.","..sFFs..","..sFFs..",".BBBBBB.","..BWWB..","..B..B.."],"forest":["...gg...","..gGGg..",".gGGGGg.","..gFFg..","..gFFg..",".GGGGGG.","..G..G.."],"orc":["..oooo..",".oOOOOo.","..oFFo..","..oFFo..",".GGGGGG.","..GWWG..","..G..G.."],"helmet":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM","..M..M..","..M..M.."],"sword":["....M...","...MS...","..MS....",".MS.....","MS......","SS......",".S......","........"],"shield":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM..","...MM..."],"armor":[".MMMMMM.",".MSSSSM.",".MSSSSM.","..MSSM..","..MSSM..",".M....M.","MM....MM"],"bow":["M.......",".M......","..M.....","...M....","....M...",".....M..","......M.",".......M"],"potion":["...MM...","...MM...","..MSSM..",".MSSSSM.",".MSSSSM.",".MSSSSM.","..MMMM.."],"food":["..MMMM..",".MSSSSM.","MSSSSSSM","MSSSSSSM",".MSSSSM.","..MMMM.."],"herb":["...G....","..GGG...","...G.G..","..GGG...","...G....","...G....","..BBB..."],"bag":[".MMMMMM.",".MSSSSM.",".MSSSSM.",".MSSSSM.",".MMMMMM.","..M..M.."],"coin":["..YYYY..",".YyyyyY.","YyyyyyyY","YyyyyyyY",".YyyyyY.","..YYYY.."],"scroll":[".MMMMMM.","MSSSSSSM","MSSSSSSM","MSSSSSSM","MMMMMMMM","..M..M.."],"book":["MMMMMMMM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MSSMSSSM","MMMMMMMM"]};
-const PIXEL_COLORS = {"s":"#392b20","S":"#e5bd83","F":"#30251e","B":"#5a86a1","W":"#f6e7bf","g":"#527448","G":"#86a45d","o":"#5a6d42","O":"#a2b27b","M":"#8d6637","y":"#d9ad48","Y":"#f1cf70"};
 const PIXEL_LIGHT={s:"1",S:"2",F:"3",B:"4",W:"5",g:"6",G:"7",o:"8",O:"9",M:"0",y:"a",Y:"b"};
 const PIXEL_SHADE={s:"c",S:"d",F:"e",B:"f",W:"5",g:"h",G:"i",o:"j",O:"k",M:"l",y:"m",Y:"n"};
 const PIXEL_COLORS={s:"#75482f",S:"#e7bc8c",F:"#28212a",B:"#385f7b",W:"#f1e5c9",g:"#23482e",G:"#527d43",o:"#58663b",O:"#afc37c",M:"#766d5c",y:"#88642f",Y:"#e3bd66","1":"#c18a5c","2":"#fff0d2","3":"#51404b","4":"#7ca6bd","5":"#fff9ea","6":"#416e3a","7":"#8faf59","8":"#71834c","9":"#d4e29e","0":"#aba18c",a:"#b38a48",b:"#fff0ae",c:"#4a3022",d:"#bd8b61",e:"#17131b",f:"#203e56",h:"#163923",i:"#355d32",j:"#39482b",k:"#81985a",l:"#554c41",m:"#5d4422",n:"#a48039"};
@@ -772,6 +771,7 @@ function App() {
                 </div>
                 <div className="map-wrap">
                   {mapPixels?.grid?.length ? (
+                    <>
                     <div className="map-canvas-wrap">
                       <canvas
                         ref={mapCanvasRef}
@@ -779,8 +779,8 @@ function App() {
                         width={MAP_VIEW_CELLS * MAP_TILE_SIZE}
                         height={MAP_VIEW_CELLS * MAP_TILE_SIZE}
                         onClick={handleMapCanvasClick}
-                        title="點擊像素地塊即可移動角色"
-                        aria-label="凱麥特大陸像素地圖，可點擊移動角色"
+                        title="點擊地塊選擇目的地，再按移動至此確認"
+                        aria-label="凱麥特大陸像素地圖；點擊地塊選擇目的地"
                       />
                       <div className="map-place-layer">
                         {(mapLocations.settlements || []).filter((location) =>
@@ -833,6 +833,7 @@ function App() {
                         <button type="button" className="map-move-confirm" onClick={performBigActionMove} disabled={busy||!selectedTile||player.character?.lastBigActionDate===worldClock.date}>{busy?"移動中…":player.character?.lastBigActionDate===worldClock.date?"明日再移動":"移動至此"}</button>
                       </div>
                     </div>
+                    </>
                   ) : <div className="map-loading">正在載入大陸像素地圖…</div>}
                 </div>
                 <div className="map-help">點擊地圖格子選擇目的地；確認移動才消耗每日大行動。　·　角色座標 {player.map_col}・{player.map_row}</div>
