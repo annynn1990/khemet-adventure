@@ -144,11 +144,18 @@ function App() {
     const email = `${id}@players.khemet.invalid`;
     try {
       if (authMode === "register") {
-        const { data: registration, error: registrationError } = await supabase.functions.invoke("register-player", {
-          body: { id, nickname, password },
+        const response = await fetch("https://khemet-register-player.annynn1990.workers.dev", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, nickname, password }),
         });
-        if (registrationError) throw registrationError;
-        if (registration?.error) throw new Error(registration.error);
+        const registration = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(registration.error || `註冊服務回應失敗（HTTP ${response.status}）。`);
+        }
+        if (!registration.success) {
+          throw new Error(registration.error || "註冊服務沒有確認帳號建立結果。");
+        }
       }
       const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) throw signInError;

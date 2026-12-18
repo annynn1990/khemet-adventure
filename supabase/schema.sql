@@ -1,5 +1,5 @@
 -- 凱麥特大陸：單一共同世界 Supabase schema
--- 在 Supabase SQL Editor 執行一次。開啟 Authentication 的 Anonymous sign-ins。
+-- 玩家帳號由 Cloudflare Worker 建立，Supabase Auth 負責密碼驗證與工作階段。
 create extension if not exists pgcrypto;
 
 create table if not exists public.game_rooms (
