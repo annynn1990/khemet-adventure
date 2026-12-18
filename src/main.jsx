@@ -553,24 +553,30 @@ function App() {
                 <div className="resource-card"><span>行動恢復</span><strong>{c.actionRestore ?? 1}</strong><small>消耗行動恢復</small></div>
                 <div className="resource-card"><span>大行動移動</span><strong>{c.bigActionMove ?? 1}</strong><small>移動格數</small></div>
               </div>
-              <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>種族基礎值 · {c.race}</small></div>
-              <div className="rpg-attribute-grid">
-                {ATTRIBUTE_CARDS.map(([field, label, bonus, symbol]) => (
-                  <div className="attribute-card" key={field}>
-                    <span className="attribute-symbol">{symbol}</span><div className="attribute-label">{label}</div>
-                    <strong className="attribute-value">{c[field] ?? 1}</strong>
-                    <span className="attribute-bonus">鑑定加成　{Number(c[bonus] || 0) >= 0 ? "+" : ""}{c[bonus] || 0}</span>
+              <div className="character-core-grid">
+                <section className="character-stat-box">
+                  <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>{c.race}基礎</small></div>
+                  <div className="rpg-attribute-grid">
+                    {ATTRIBUTE_CARDS.map(([field, label, bonus, symbol]) => (
+                      <div className="attribute-card" key={field}>
+                        <span className="attribute-symbol">{symbol}</span><div className="attribute-label">{label}</div>
+                        <strong className="attribute-value">{c[field] ?? 1}</strong>
+                        <span className="attribute-bonus">鑑定加成　{Number(c[bonus] || 0) >= 0 ? "+" : ""}{c[bonus] || 0}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="rpg-section-heading"><span>EQUIPMENT</span><strong>穿戴裝備</strong><small>從背包點選物品穿戴</small></div>
-              <div className="equipment-3d-grid">
-                {slotLabels.map(([slot, label]) => (
-                  <div className="gear-slot" key={slot}>
-                    <span className="gear-slot-label">{label}</span><span className="gear-slot-icon">{GEAR_ICONS[slot]}</span>
-                    <strong>{c.equipment?.[slot] || "空槽"}</strong>
+                </section>
+                <section className="character-gear-box">
+                  <div className="rpg-section-heading"><span>EQUIPMENT</span><strong>穿戴裝備</strong><small>點選背包物品穿戴</small></div>
+                  <div className="equipment-3d-grid">
+                    {slotLabels.map(([slot, label]) => (
+                      <div className="gear-slot" key={slot}>
+                        <span className="gear-slot-label">{label}</span><span className="gear-slot-icon">{GEAR_ICONS[slot]}</span>
+                        <strong>{c.equipment?.[slot] || "空槽"}</strong>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </section>
               </div>
               <div className="rpg-section-heading"><span>INVENTORY</span><strong>冒險者背包</strong><small>{(c.inventory || []).length} / 10 格</small></div>
               <div className="backpack-frame">
