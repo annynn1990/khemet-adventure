@@ -141,7 +141,8 @@ function App() {
     setAuthBusy(true);
     setError("");
     setNotice("");
-    const email = `${id}@players.khemet.invalid`;
+    // IANA 保留的 example.com 僅作為 Supabase Auth 的內部帳號識別，不用來收信。
+    const email = `${id}@example.com`;
     try {
       if (authMode === "register") {
         const { data, error: registrationError } = await supabase.auth.signUp({
