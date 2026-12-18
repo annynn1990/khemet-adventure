@@ -34,6 +34,22 @@ const FRESH_CHARACTER = {
   companionNpcs: "",
   diceSheetValues: { D2: 1, D4: 3, D6: 2, D8: 2, D12: 1, D20: 13 },
 };
+
+const RACE_OPTIONS = [
+  { value: "人類", symbol: "♙", epithet: "城邦的行旅者", description: "能在不同城邦、文化與生活方式之間找到自己的道路。" },
+  { value: "森人", symbol: "❧", epithet: "林野的守望者", description: "與森林、草木及荒野聚落有深厚連結。" },
+  { value: "奧克", symbol: "⚔", epithet: "堅毅的戰士", description: "以堅韌、勇氣與適應嚴酷環境的能力聞名。" }
+];
+const ATTRIBUTE_CARDS = [
+  ["strength", "力量", "strengthBonus", "⚒"],
+  ["dexterity", "敏捷", "dexterityBonus", "➶"],
+  ["intelligence", "智力", "intelligenceBonus", "✧"],
+  ["charisma", "魅力", "charismaBonus", "❖"]
+];
+const GEAR_ICONS = { mainWeapon: "⚔", offWeapon: "🗡", shield: "🛡", head: "⛑", body: "♜", mount: "♞" };
+const ITEM_ICONS = { "近戰武器": "⚔", "遠程武器": "➶", "盾牌": "🛡", "頭盔": "⛑", "鎧甲": "♜", "坐騎": "♞", "藥水": "⚗", "藥劑": "⚗", "食物": "🍖", "材料": "✦", "雜項": "◇" };
+function itemSymbol(category) { return ITEM_ICONS[category] || "◇"; }
+
 const slotLabels = [
   ["mainWeapon", "主武器"],
   ["offWeapon", "副武器"],
@@ -59,6 +75,8 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [accountId, setAccountId] = useState("");
   const [nicknameInput, setNicknameInput] = useState("");
+  const [selectedRace, setSelectedRace] = useState("人類");
+  const [characterNameInput, setCharacterNameInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [room, setRoom] = useState(null);
@@ -184,6 +202,35 @@ function App() {
     await saveCharacter(next);
   };
 
+  const createCharacter = async () => {
+    if (!player || !user) return;
+    const name = (characterNameInput.trim() || player.character?.characterName || player.display_name || "").trim();
+    if (!name || name.length > 24) return setError("角色名稱須為 1–24 個字。");
+    setBusy(true);
+    setError("");
+    try {
+      const oldCharacter = player.character || {};
+      const nextCharacter = {
+        ...FRESH_CHARACTER,
+        ...oldCharacter,
+        characterName: name,
+        race: selectedRace,
+        equipment: { ...FRESH_CHARACTER.equipment, ...(oldCharacter.equipment || {}) },
+        inventory: Array.isArray(oldCharacter.inventory) ? oldCharacter.inventory : []
+      };
+      const saved = await api.updatePlayer({ character: nextCharacter });
+      const nextPlayer = saved.player || { ...player, character: nextCharacter };
+      setPlayer(nextPlayer);
+      playerRef.current = nextPlayer;
+      setTab("character");
+      setNotice("角色建立完成，已保存至雲端。");
+    } catch (e) {
+      setError(e.message || "角色建立失敗。");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const moveTo = async (event) => {
     if (!player) return;
     const cell = event.target.closest("[data-map-cell]");
@@ -233,6 +280,12 @@ function App() {
     else if (categoryName === "近戰武器" || categoryName === "遠程武器") slot = c.equipment?.mainWeapon ? "offWeapon" : "mainWeapon";
     const nextEquipment = { ...(c.equipment || {}), [slot]: item.name };
     const nextInventory = c.inventory.filter((_, i) => i !== index);
+    const previousName = c.equipment?.[slot];
+    if (previousName && previousName !== item.name) {
+      if (nextInventory.length >= 10) return setError("背包已滿，請先空出一格再替換裝備。");
+      const categoryBySlot = { mainWeapon: "近戰武器", offWeapon: "近戰武器", shield: "盾牌", head: "頭盔", body: "鎧甲", mount: "坐騎" };
+      nextInventory.push({ name: previousName, category: categoryBySlot[slot] || "雜項" });
+    }
     await saveCharacter({ ...c, equipment: nextEquipment, inventory: nextInventory });
     await addEvent(`${player.display_name} 裝備了${item.name}。`, "equipment", { item: item.name, slot });
   };
@@ -323,6 +376,39 @@ function App() {
     );
   }
 
+
+  if (player && !(player.character?.race || "").trim()) {
+    return (
+      <main className="entry race-creation">
+        <div className="entry-orbit"><span>𓂀</span></div>
+        <p className="eyebrow">THE LANDS OF KHEMET · CHARACTER CREATION</p>
+        <h1>選擇你的族裔</h1>
+        <p className="entry-lead">踏入大陸之前，先決定你的出身。選擇會保存至雲端角色檔案。</p>
+        <section className="race-creation-card">
+          <div className="creation-section-title"><span>01 / RACE</span><strong>選擇種族</strong></div>
+          <div className="race-choice-grid">
+            {RACE_OPTIONS.map((race) => (
+              <button type="button" key={race.value} className={"race-choice" + (selectedRace === race.value ? " selected" : "")} onClick={() => setSelectedRace(race.value)}>
+                <span className="race-choice-symbol">{race.symbol}</span>
+                <span className="race-choice-name">{race.value}</span>
+                <span className="race-choice-epithet">{race.epithet}</span>
+                <span className="race-choice-description">{race.description}</span>
+                <span className="race-choice-mark">{selectedRace === race.value ? "✓ 已選擇" : "選擇此族裔"}</span>
+              </button>
+            ))}
+          </div>
+          <div className="creation-section-title"><span>02 / IDENTITY</span><strong>角色名稱</strong></div>
+          <label className="creation-name-field">你的角色名稱
+            <input defaultValue={player.character?.characterName || player.display_name} onChange={(e) => setCharacterNameInput(e.target.value)} maxLength={24} placeholder="輸入冒險者名稱" />
+          </label>
+          <p className="creation-note">種族選擇會記錄在角色資料中。目前不擅自設定種族屬性加成，避免改動原始遊戲規則；力量、敏捷、智力與魅力依角色數值顯示。</p>
+          {error && <p className="error-msg">{error}</p>}
+          <button className="btn primary creation-submit" disabled={busy} onClick={createCharacter}>{busy ? "正在建立角色…" : "確認族裔並進入大陸"}</button>
+        </section>
+      </main>
+    );
+  }
+
   const myCharacterName = c.characterName || player.display_name;
   const onlineCount = onlineIds.length || 1;
 
@@ -407,47 +493,80 @@ function App() {
           )}
 
           {tab === "character" && (
-            <section className="panel">
-              <div className="panel-head"><div><span className="section-index">03 / CHARACTER SHEET</span><h2>角色檔案</h2></div><span className="badge">Lv. {c.level || 1}</span></div>
-              <div className="character-top">
-                <div className="character-emblem">𓃭</div>
-                <div className="character-title"><label>角色名稱</label><input defaultValue={myCharacterName} key={`${player.id}-charname-${myCharacterName}`} onBlur={(e) => saveField("characterName", e.target.value)} /></div>
-                <div className="character-title"><label>玩家名稱</label><input defaultValue={player.display_name} key={`${player.id}-playername-${player.display_name}`} onBlur={async (e) => {
-                  const name = e.target.value.trim();
-                  if (name && name !== player.display_name) {
-                    try { const saved = await api.updatePlayer({ display_name: name }); if (saved.player) { setPlayer(saved.player); playerRef.current = saved.player; } } catch (e1) { setError(e1.message); }
-                  }
-                }} /></div>
+            <section className="panel character-rpg">
+              <div className="panel-head">
+                <div><span className="section-index">03 / CHARACTER PROFILE</span><h2>冒險者檔案</h2></div>
+                <span className="badge">角色資料</span>
               </div>
-              <div className="field-grid four">
-                {[["gender","性別"],["age","年齡"],["race","種族"],["culture","文化"]].map(([field,label]) => <label className="field" key={field}>{label}<input defaultValue={c[field] || ""} key={`${player.id}-${field}-${c[field] || ""}`} onBlur={(e) => saveField(field, e.target.value)} /></label>)}
+              <div className="character-banner">
+                <div className={"character-portrait race-" + (c.race === "森人" ? "forest" : c.race === "奧克" ? "orc" : "human")}>
+                  <span>{c.race === "森人" ? "❧" : c.race === "奧克" ? "⚔" : "𓃭"}</span><small>{c.race || "旅人"}</small>
+                </div>
+                <div className="character-identity">
+                  <span className="character-kicker">ADVENTURER PROFILE</span>
+                  <h3>{myCharacterName}</h3>
+                  <div className="identity-tags"><span>{c.race || "未選種族"}</span><span>{c.gender || "性別未記錄"}</span><span>{c.age ? c.age + " 歲" : "年齡未記錄"}</span></div>
+                  <p>玩家：{player.display_name}{c.culture ? "　·　文化：" + c.culture : ""}</p>
+                </div>
+                <div className="level-medallion"><small>LEVEL</small><strong>{c.level || 1}</strong><span>LV</span></div>
               </div>
-              <div className="hp-card">
-                <div><span>生命值</span><strong>{c.currentHP ?? c.hpMax ?? 2} / {c.hpMax ?? 2}</strong></div>
-                <div className="hp-track"><i style={{ width: `${Math.max(0, Math.min(100, ((c.currentHP ?? 0) / (c.hpMax || 2)) * 100))}%` }} /></div>
-                <div className="hp-controls"><button className="btn small outline" onClick={() => changeHP(-1)}>− 1</button><button className="btn small outline" onClick={() => changeHP(1)}>＋ 1</button></div>
+              <div className="experience-bar">
+                <div><span>經驗值</span><strong>{Number(c.experience || 0).toLocaleString("zh-TW")} EXP</strong></div>
+                <div className="experience-track"><i style={{ width: (Math.max(0, Number(c.experience || 0)) % 100) + "%" }} /></div>
               </div>
-              <div className="field-grid four">
-                {[["level","等級"],["experience","累積經驗"],["remainingPoints","剩餘數值點"],["defense","防禦"],["actionRestore","消耗行動恢復"],["bigActionMove","大行動移動格"]].map(([field,label]) => <label className="field" key={field}>{label}<input type="number" min="0" defaultValue={c[field] ?? 0} key={`${player.id}-${field}-${c[field] ?? 0}`} onBlur={(e) => saveField(field, e.target.value, true)} /></label>)}
+              <div className="rpg-resource-grid">
+                <div className="resource-card health-resource">
+                  <div><span>生命值 HP</span><strong>{c.currentHP ?? c.hpMax ?? 2}<small> / {c.hpMax ?? 2}</small></strong></div>
+                  <div className="hp-track"><i style={{ width: Math.max(0, Math.min(100, ((c.currentHP ?? 0) / (c.hpMax || 2)) * 100)) + "%" }} /></div>
+                  <div className="resource-actions"><button className="btn small outline" onClick={() => changeHP(-1)}>− 1</button><button className="btn small outline" onClick={() => changeHP(1)}>＋ 1</button></div>
+                </div>
+                <div className="resource-card"><span>防禦 DEF</span><strong>{c.defense ?? 0}</strong><small>防護能力</small></div>
+                <div className="resource-card"><span>行動恢復</span><strong>{c.actionRestore ?? 1}</strong><small>消耗行動恢復</small></div>
+                <div className="resource-card"><span>大行動移動</span><strong>{c.bigActionMove ?? 1}</strong><small>移動格數</small></div>
               </div>
-              <div className="stats-grid">
-                {[["strength","力量","strengthBonus","力量鑑定加成"],["dexterity","敏捷","dexterityBonus","敏捷鑑定加成"],["intelligence","智力","intelligenceBonus","智力鑑定加成"],["charisma","魅力","charismaBonus","魅力鑑定加成"]].map(([field,label,bonus,bonusLabel]) => <div className="stat-card" key={field}><strong>{label}</strong><label>{label}<input type="number" defaultValue={c[field] ?? 1} key={`${player.id}-${field}-${c[field] ?? 1}`} onBlur={(e) => saveField(field, e.target.value, true)} /></label><label>{bonusLabel}<input type="number" defaultValue={c[bonus] ?? 0} key={`${player.id}-${bonus}-${c[bonus] ?? 0}`} onBlur={(e) => saveField(bonus, e.target.value, true)} /></label></div>)}
+              <div className="rpg-section-heading"><span>ATTRIBUTES</span><strong>基本能力</strong><small>角色數值</small></div>
+              <div className="rpg-attribute-grid">
+                {ATTRIBUTE_CARDS.map(([field, label, bonus, symbol]) => (
+                  <div className="attribute-card" key={field}>
+                    <span className="attribute-symbol">{symbol}</span><div className="attribute-label">{label}</div>
+                    <strong className="attribute-value">{c[field] ?? 1}</strong>
+                    <span className="attribute-bonus">鑑定加成　{Number(c[bonus] || 0) >= 0 ? "+" : ""}{c[bonus] || 0}</span>
+                  </div>
+                ))}
               </div>
-              <div className="inventory-section">
-                <div className="section-subhead"><strong>裝備欄</strong><span>依原角色卡欄位</span></div>
-                <div className="equipment-grid">{slotLabels.map(([slot,label]) => <label className="field" key={slot}>{label}<input defaultValue={c.equipment?.[slot] || ""} key={`${player.id}-${slot}-${c.equipment?.[slot] || ""}`} onBlur={(e) => saveCharacter({ ...(player.character || FRESH_CHARACTER), equipment: { ...(player.character?.equipment || {}), [slot]: e.target.value } })} /></label>)}</div>
+              <div className="rpg-section-heading"><span>EQUIPMENT</span><strong>穿戴裝備</strong><small>從背包點選物品穿戴</small></div>
+              <div className="equipment-3d-grid">
+                {slotLabels.map(([slot, label]) => (
+                  <div className="gear-slot" key={slot}>
+                    <span className="gear-slot-label">{label}</span><span className="gear-slot-icon">{GEAR_ICONS[slot]}</span>
+                    <strong>{c.equipment?.[slot] || "空槽"}</strong>
+                  </div>
+                ))}
               </div>
-              <div className="inventory-section">
-                <div className="section-subhead"><strong>背包（10 格）</strong><span>{(c.inventory || []).length}/10</span></div>
-                <div className="inventory-list">
-                  {(c.inventory || []).length ? c.inventory.map((item, index) => <div className="inventory-item" key={`${item.code}-${index}`}><div><strong>{item.name || item}</strong><span>{item.code || ""} {item.category || ""}</span></div><button className="btn small outline" onClick={() => equipItem(index)}>裝備</button></div>) : <p className="empty">背包目前是空的。</p>}
+              <div className="rpg-section-heading"><span>INVENTORY</span><strong>冒險者背包</strong><small>{(c.inventory || []).length} / 10 格</small></div>
+              <div className="backpack-frame">
+                <div className="backpack-header"><span>▦　物品收納格</span><span>點選物品即可裝備</span></div>
+                <div className="backpack-grid">
+                  {Array.from({ length: 10 }, (_, index) => {
+                    const item = (c.inventory || [])[index];
+                    return item ? (
+                      <button type="button" className="bag-slot filled" key={index} onClick={() => equipItem(index)} title={"裝備 " + (item.name || item)}>
+                        <span className="bag-slot-number">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="bag-item-symbol">{itemSymbol(item.category)}</span><strong>{item.name || item}</strong>
+                        <small>{item.category || "物品"}</small><em>裝備</em>
+                      </button>
+                    ) : (
+                      <div className="bag-slot empty-slot" key={index}><span className="bag-slot-number">{String(index + 1).padStart(2, "0")}</span><span className="empty-slot-mark">＋</span><small>空格</small></div>
+                    );
+                  })}
                 </div>
               </div>
-              <div className="field-grid two">
-                <label className="field">與 NPC 關係<textarea defaultValue={c.npcRelations || ""} onBlur={(e) => saveField("npcRelations", e.target.value)} /></label>
-                <label className="field">隨行 NPC<textarea defaultValue={c.companionNpcs || ""} onBlur={(e) => saveField("companionNpcs", e.target.value)} /></label>
+              <div className="wallet-display"><span className="wallet-coin">◈</span><div><small>持有貨幣</small><strong>{Number(c.silver || 0).toLocaleString("zh-TW")} <small>銀幣</small></strong></div></div>
+              <div className="rpg-lore-grid">
+                <div className="lore-card"><span>NPC RELATIONS</span><strong>與 NPC 的關係</strong><p>{c.npcRelations || "尚無關係紀錄。"}</p></div>
+                <div className="lore-card"><span>COMPANIONS</span><strong>隨行同伴</strong><p>{c.companionNpcs || "目前沒有隨行 NPC。"}</p></div>
               </div>
-              <div className="wallet-row"><span>銀幣</span><strong>◈ {c.silver || 0}</strong><label>調整銀幣<input type="number" min="0" defaultValue={c.silver || 0} key={`${player.id}-silver-${c.silver || 0}`} onBlur={(e) => saveField("silver", e.target.value, true)} /></label></div>
+              <p className="character-readonly-note">角色數值以遊戲資料為準；此檔案為狀態面板，不能直接在欄位中任意改寫數值。</p>
             </section>
           )}
 
@@ -486,7 +605,7 @@ function App() {
             <div className="party-list">{players.map((p, i) => {
               const character = p.character || {};
               const online = onlineIds.includes(p.id);
-              return <div className="party-row" key={p.id}><div className={`party-avatar avatar-${i % 5}`}>{(character.characterName || p.display_name).slice(0,1)}</div><div className="party-meta"><strong>{p.display_name}</strong><span>{character.characterName || "尚未命名角色"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{ width: `${Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))}%` }} /></div></div><span className={online ? "status online" : "status offline"}>{online ? "在線" : "離線"}</span></div>;
+              return <div className="party-row" key={p.id}><div className={`party-avatar avatar-${i % 5}`}>{(character.characterName || p.display_name).slice(0,1)}</div><div className="party-meta"><strong>{p.display_name}</strong><span>{character.characterName || "尚未命名角色"} · {character.race || "未選種族"} · Lv.{character.level || 1}</span><div className="mini-hp"><i style={{ width: `${Math.max(0,Math.min(100,((character.currentHP ?? character.hpMax ?? 2)/(character.hpMax || 2))*100))}%` }} /></div></div><span className={online ? "status online" : "status offline"}>{online ? "在線" : "離線"}</span></div>;
             })}</div>
             <button className="btn outline full" onClick={copyInvite}>＋ 分享共同世界網址</button>
           </section>
