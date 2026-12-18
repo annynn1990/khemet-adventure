@@ -113,6 +113,7 @@ function App() {
   const [catalog, setCatalog] = useState({ equipment: [], items: [], merchant_refresh: [] });
   const [mapPixels, setMapPixels] = useState(null);
   const [tileSize, setTileSize] = useState(12);
+  const mapCanvasRef = useRef(null);
   const [selectedTile, setSelectedTile] = useState(null);
   const [tab, setTab] = useState("map");
   const [category, setCategory] = useState("全部");
@@ -136,6 +137,62 @@ function App() {
       .then(setMapPixels)
       .catch((e) => setError(e.message || "無法載入像素地圖。"));
   }, []);
+
+  // Paint the static terrain once to a single canvas instead of creating 3,741 button elements.
+  useEffect(() => {
+    const canvas = mapCanvasRef.current;
+    if (!canvas || !mapPixels?.grid?.length) return;
+    const width = Number(mapPixels.width) * tileSize;
+    const height = Number(mapPixels.height) * tileSize;
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#d6c8a8";
+    ctx.fillRect(0, 0, width, height);
+
+    for (let row = 0; row < mapPixels.height; row++) {
+      const line = mapPixels.grid[row] || "";
+      for (let col = 0; col < mapPixels.width; col++) {
+        const symbol = line[col] || ".";
+        const terrain = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
+        const x = col * tileSize;
+        const y = row * tileSize;
+        ctx.fillStyle = mapPixels.palette?.[symbol] || "#dfd1ae";
+        ctx.fillRect(x, y, tileSize, tileSize);
+
+        // Tiny bevel keeps the raised 2D look with only a few canvas operations.
+        ctx.fillStyle = "rgba(255,255,255,.25)";
+        ctx.fillRect(x, y, tileSize, 1);
+        ctx.fillRect(x, y, 1, tileSize);
+        ctx.fillStyle = "rgba(0,0,0,.22)";
+        ctx.fillRect(x, y + tileSize - 1, tileSize, 1);
+        ctx.fillRect(x + tileSize - 1, y, 1, tileSize);
+
+        if (tileSize >= 11 && terrain.id === "mountain") {
+          ctx.fillStyle = "rgba(255,255,255,.17)";
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + tileSize - 3);
+          ctx.lineTo(x + tileSize / 2, y + 2);
+          ctx.lineTo(x + tileSize - 2, y + tileSize - 3);
+          ctx.closePath();
+          ctx.fill();
+        } else if (tileSize >= 11 && (terrain.id === "sea" || terrain.id === "river") && (row + col) % 3 === 0) {
+          ctx.fillStyle = "rgba(210,235,255,.24)";
+          ctx.fillRect(x + 3, y + Math.floor(tileSize / 2), Math.max(2, tileSize - 6), 1);
+        } else if (tileSize >= 11 && terrain.id === "woodland" && (row * 3 + col) % 4 === 0) {
+          ctx.fillStyle = "rgba(10,45,12,.18)";
+          ctx.fillRect(x + Math.floor(tileSize / 2), y + 3, 2, 2);
+        } else if (tileSize >= 11 && terrain.id === "desert" && (row + col) % 2 === 0) {
+          ctx.fillStyle = "rgba(164,119,59,.22)";
+          ctx.fillRect(x + 2, y + tileSize - 4, Math.max(2, tileSize - 4), 1);
+        }
+      }
+    }
+  }, [mapPixels, tileSize]);
 
   useEffect(() => {
     let alive = true;
@@ -276,19 +333,23 @@ function App() {
     }
   };
 
-  const moveTo = async (event) => {
-    if (!player) return;
-    const cell = event.target.closest("[data-map-cell]");
-    if (!cell) return;
-    const col = Number(cell.dataset.col);
-    const row = Number(cell.dataset.row);
-    if (!Number.isInteger(col) || !Number.isInteger(row)) return;
+  const moveTo = async (col, row) => {
+    if (!player || !Number.isInteger(col) || !Number.isInteger(row)) return;
+    if (col < 1 || col > Number(mapPixels?.width || 0) || row < 1 || row > Number(mapPixels?.height || 0)) return;
     const symbol = mapPixels?.grid?.[row - 1]?.[col - 1] ?? ".";
     const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
     setSelectedTile({ col, row, symbol, terrain: tileInfo.label, terrainId: tileInfo.id });
     try { await api.updatePlayer({ map_col: col, map_row: row }); } catch (e) { return setError(e.message); }
     await addEvent(`${player.display_name} 移動至${tileInfo.label}地塊（${col}・${row}）。`, "move", { col, row, symbol, terrain: tileInfo.label });
     setPlayer((old) => old ? { ...old, map_col: col, map_row: row } : old);
+  };
+
+  const handleMapCanvasClick = (event) => {
+    const canvas = event.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    const col = Math.floor(((event.clientX - rect.left) * canvas.width / rect.width) / tileSize) + 1;
+    const row = Math.floor(((event.clientY - rect.top) * canvas.height / rect.height) / tileSize) + 1;
+    moveTo(col, row);
   };
 
   const rollDie = async (sides) => {
@@ -499,25 +560,18 @@ function App() {
                 </div>
                 <div className="map-wrap">
                   {mapPixels?.grid?.length ? (
-                    <div className="pixel-map" onClick={moveTo} style={{ gridTemplateColumns: `repeat(${mapPixels.width}, ${tileSize}px)` }}>
-                      {mapPixels.grid.map((line, row) => Array.from(line).map((symbol, col) => {
-                        const tileInfo = MAP_TERRAIN_BY_CODE[symbol] || MAP_TERRAIN_FALLBACK;
-                        return (
-                          <button
-                            key={`${row}-${col}`}
-                            type="button"
-                            className={`map-tile terrain-${tileInfo.id}`}
-                            data-map-cell="true"
-                            data-col={col + 1}
-                            data-row={row + 1}
-                            style={{ width: tileSize, height: tileSize, backgroundColor: mapPixels.palette[symbol] || "#dfd1ae" }}
-                            title={`${tileInfo.label}｜座標 ${col + 1}・${row + 1}`}
-                            aria-label={`移動至${tileInfo.label}，第 ${col + 1} 欄、第 ${row + 1} 列`}
-                          />
-                        );
-                      }))}
+                    <div className="map-canvas-wrap" style={{ width: mapPixels.width * tileSize, height: mapPixels.height * tileSize }}>
+                      <canvas
+                        ref={mapCanvasRef}
+                        className="pixel-map-canvas"
+                        width={mapPixels.width * tileSize}
+                        height={mapPixels.height * tileSize}
+                        onClick={handleMapCanvasClick}
+                        title="點擊地塊移動，選取後查看地形"
+                        aria-label="凱麥特大陸地圖，可點擊地塊移動角色"
+                      />
                       {players.map((p) => (
-                        <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${((p.map_col - 0.5) / mapPixels.width) * 100}%`, top: `${((p.map_row - 0.5) / mapPixels.height) * 100}%` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
+                        <div key={p.id} className={`map-marker ${p.id === player.id ? "self" : ""}`} style={{ left: `${(p.map_col - 0.5) * tileSize}px`, top: `${(p.map_row - 0.5) * tileSize}px` }} title={`${p.display_name}（${p.map_col}, ${p.map_row}）`}>
                           <span>{p.display_name.slice(0, 1)}</span>
                         </div>
                       ))}

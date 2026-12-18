@@ -346,3 +346,10 @@
 @media(max-width:900px){.wow-sheet-grid{grid-template-columns:210px minmax(0,1fr);gap:7px}.wow-attributes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wow-vitals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.wow-sheet-grid{grid-template-columns:1fr}.wow-sheet-left{grid-template-columns:1fr 1fr;align-items:start}.wow-identity,.wow-exp{grid-column:1/-1}.wow-equipment-panel{grid-column:1}.wow-wallet{grid-column:2}.wow-sheet-right{gap:7px}.wow-attributes-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.character-rpg{padding:7px}.wow-sheet-left{grid-template-columns:1fr}.wow-identity,.wow-exp,.wow-equipment-panel,.wow-wallet{grid-column:1}.wow-attributes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wow-vitals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Fast canvas map: replaces thousands of interactive DOM tiles */
+.map-canvas-wrap{position:relative;width:max-content;max-width:none;margin:0 auto;line-height:0;isolation:isolate}
+.pixel-map-canvas{display:block;max-width:none;cursor:crosshair;image-rendering:pixelated;outline:1px solid #89744d;box-shadow:inset 0 2px 4px rgba(24,30,28,.35),0 3px 0 rgba(68,54,32,.55),0 6px 10px rgba(39,35,25,.2)}
+.map-wrap{contain:content;overscroll-behavior:contain}
+.map-marker{pointer-events:none;z-index:2}
