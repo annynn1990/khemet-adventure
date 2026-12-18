@@ -749,7 +749,7 @@ function App() {
                         ).map((location) => (
                           <button type="button" key={location.cell}
                             className={"map-place-marker " + (location.type === "capital" ? "capital" : location.type === "holy_city" ? "holy-city" : "city") + (selectedLocation?.cell === location.cell ? " selected" : "")}
-                            style={{ left: (location.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (location.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
+                            style={{ left: ((location.col - mapCamera.col - 0.5) / MAP_VIEW_CELLS) * 100 + "%", top: ((location.row - mapCamera.row - 0.5) / MAP_VIEW_CELLS) * 100 + "%" }}
                             title={location.name + "（" + location.region + "）· " + location.cell}
                             aria-label={"查看" + location.name + "資料"}
                             onClick={(event) => { event.stopPropagation(); setSelectedLocation(location); moveTo(location.col,location.row); }}
@@ -761,7 +761,7 @@ function App() {
                         ).map((port) => (
                           <button type="button" key={port.cell}
                             className={"map-port-marker" + (selectedLocation?.cell === port.cell ? " selected" : "")}
-                            style={{ left: (port.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (port.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
+                            style={{ left: ((port.col - mapCamera.col - 0.5) / MAP_VIEW_CELLS) * 100 + "%", top: ((port.row - mapCamera.row - 0.5) / MAP_VIEW_CELLS) * 100 + "%" }}
                             title={"港口 · " + port.cell} aria-label={"查看" + port.cell + "港口資料"}
                             onClick={(event) => { event.stopPropagation(); setSelectedLocation(port); moveTo(port.col,port.row); }}
                           ><PixelArt kind="ship" label="港口"/></button>
@@ -771,7 +771,7 @@ function App() {
                           feature.row - 1 >= mapCamera.row && feature.row - 1 < mapCamera.row + MAP_VIEW_CELLS
                         ).map((feature) => (
                           <span key={feature.cell} className={"map-feature-marker " + feature.type}
-                            style={{ left: (feature.col - mapCamera.col - 0.5) * MAP_TILE_SIZE, top: (feature.row - mapCamera.row - 0.5) * MAP_TILE_SIZE }}
+                            style={{ left: ((feature.col - mapCamera.col - 0.5) / MAP_VIEW_CELLS) * 100 + "%", top: ((feature.row - mapCamera.row - 0.5) / MAP_VIEW_CELLS) * 100 + "%" }}
                           >{feature.name}</span>
                         ))}
                       </div>

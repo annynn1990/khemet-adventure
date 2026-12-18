@@ -158,12 +158,14 @@ export const PIXEL_ART={
   ".KKWWwwWWKK..","..KKWWWWKK...","....KKKK......","............"
  ])
 };
+import React from "react";
 export function PixelArt({kind="coin",label=""}){
  const source=PIXEL_ART[kind]||PIXEL_ART.coin;
  const pattern=source.flatMap(line=>{const row=[...line].map(cell=>[cell,cell]).join("");return [row,row];});
- return <span className="pixel-art" role="img" aria-label={label||kind} style={{"--pixel-cols":24}}>
-  {pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:<i key={row+"-"+col} style={{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}}/>))}
- </span>;
+ const cells=pattern.flatMap((line,row)=>[...line].map((cell,col)=>cell==="."?null:
+  React.createElement("i",{key:row+"-"+col,style:{gridColumn:col+1,gridRow:row+1,background:PIXEL_COLORS[cell]||"#b08a4a"}})
+ ));
+ return React.createElement("span",{className:"pixel-art",role:"img","aria-label":label||kind,style:{"--pixel-cols":24}},cells);
 }
 export const RACE_PIXEL={人類:"human",森人:"forest",奧克:"orc"};
 export const GEAR_PIXEL={mainWeapon:"sword",offWeapon:"sword",shield:"shield",head:"helmet",body:"armor",mount:"horse"};
