@@ -14,40 +14,10 @@ create table if not exists public.game_rooms (
 );
 alter table public.game_rooms alter column host_id drop not null;
 
--- Consolidate any earlier room-based prototype data into the one shared world.
--- Preserve existing player cards and event history by moving their room_id first.
-do $
-declare
-  world_id uuid;
-  source_room_id uuid;
-begin
-  select id into world_id from public.game_rooms where code = 'KMT-WORLD' limit 1;
-
-  if world_id is null then
-    select id into world_id from public.game_rooms order by created_at asc limit 1;
-    if world_id is not null then
-      update public.game_rooms set code = 'KMT-WORLD',
-        title = '凱麥特大陸共同世界', host_id = null
-      where id = world_id;
-    else
-      insert into public.game_rooms (code, title, host_id, game_day, time_of_day)
-      values ('KMT-WORLD', '凱麥特大陸共同世界', null, 1, '上午行動')
-      returning id into world_id;
-    end if;
-  end if;
-
-  for source_room_id in
-    select id from public.game_rooms where id <> world_id
-  loop
-    update public.game_players set room_id = world_id where room_id = source_room_id;
-    update public.game_events set room_id = world_id where room_id = source_room_id;
-    delete from public.game_rooms where id = source_room_id;
-  end loop;
-
-  update public.game_rooms set code = 'KMT-WORLD',
-    title = '凱麥特大陸共同世界', host_id = null
-  where id = world_id;
-end $;
+-- Initialize the one shared world on a fresh database.
+insert into public.game_rooms (code, title, host_id, game_day, time_of_day)
+values ('KMT-WORLD', '凱麥特大陸共同世界', null, 1, '上午行動')
+on conflict (code) do nothing;
 
 alter table public.game_rooms drop constraint if exists game_rooms_code_check;
 alter table public.game_rooms add constraint game_rooms_code_check check (code = 'KMT-WORLD');
